@@ -7,6 +7,7 @@ import { ConfigModule } from './config/config.module';
 import { DatedAmountsModule } from './dated-amounts/dated-amounts.module';
 import { DatabaseModule, type DatabaseLocation } from './db/database.module';
 import { HealthController } from './health/health.controller';
+import { MonthsModule } from './months/months.module';
 import { YearlyPricesModule } from './yearly-prices/yearly-prices.module';
 
 export const API_PREFIX = 'api';
@@ -46,6 +47,7 @@ export class AppModule {
         AuthModule,
         YearlyPricesModule,
         DatedAmountsModule,
+        MonthsModule,
         ...staticFrontendModules,
       ],
       controllers: [HealthController],

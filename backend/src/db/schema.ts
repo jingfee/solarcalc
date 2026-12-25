@@ -18,6 +18,21 @@ export const yearlyPrices = sqliteTable('yearly_prices', {
   taxReduction: real('tax_reduction').notNull(),
 });
 
+/** The registered months, as the owner entered them. What they were worth is never stored. */
+export const months = sqliteTable('months', {
+  /** `YYYY-MM`. */
+  month: text('month').primaryKey(),
+  bought: real('bought').notNull(),
+  produced: real('produced').notNull(),
+  sold: real('sold').notNull(),
+  /** Winter months only. */
+  timeOfUseGridPrice: real('time_of_use_grid_price'),
+  fifteenMinuteSupplyPrice: real('fifteen_minute_supply_price').notNull(),
+  fixedFee: real('fixed_fee'),
+  variableSupplyPrice: real('variable_supply_price').notNull(),
+  supplyEarnings: real('supply_earnings').notNull(),
+});
+
 const datedAmountColumns = () => ({
   id: integer('id').primaryKey({ autoIncrement: true }),
   /** ISO date, `YYYY-MM-DD`. */

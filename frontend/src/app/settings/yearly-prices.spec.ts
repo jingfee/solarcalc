@@ -214,6 +214,17 @@ describe('yearly prices', () => {
     expect(alert()).toBe('Det gick inte att ta bort. Försök igen.');
   });
 
+  it('says why a year with registered months is kept', async () => {
+    const { fixture, click, alert } = await open([prices(2025)]);
+
+    await click('[data-delete="2025"]');
+    await click('[data-confirm-delete="2025"]');
+    http.expectOne('/api/yearly-prices/2025').flush(null, { status: 409, statusText: 'Conflict' });
+    await fixture.whenStable();
+
+    expect(alert()).toBe('Året har registrerade månader och kan inte tas bort.');
+  });
+
   it('offers to try again when the years cannot be fetched', async () => {
     const fixture = TestBed.createComponent(YearlyPricesCard);
     const html = fixture.nativeElement as HTMLElement;

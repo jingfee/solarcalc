@@ -24,7 +24,11 @@ describe('login', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // År, which several tests pass through, fetches its months.
+    http.match('/api/months');
+    http.verify();
+  });
 
   /** The whole app at `url`, with the server answering whether there is a session. */
   async function open(url: string, session: 'signed in' | 'signed out') {

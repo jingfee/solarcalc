@@ -198,10 +198,8 @@ function readPrices(draft: Draft): YearlyPricesUpdate | string {
                   }
                 </dl>
               }
-              @if (removeFailed() === prices.year) {
-                <p role="alert" class="callout callout-danger">
-                  Det gick inte att ta bort. Försök igen.
-                </p>
+              @if (removeFailed()?.year === prices.year) {
+                <p role="alert" class="callout callout-danger">{{ removeFailed()!.message }}</p>
               }
             </li>
           }
@@ -222,7 +220,7 @@ export class YearlyPricesCard {
   protected readonly formError = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly confirming = signal<number | null>(null);
-  protected readonly removeFailed = signal<number | null>(null);
+  protected readonly removeFailed = signal<{ year: number; message: string } | null>(null);
 
   constructor() {
     this.load();
@@ -307,10 +305,14 @@ export class YearlyPricesCard {
         this.confirming.set(null);
         this.load();
       },
-      error: () => {
+      error: (failure: unknown) => {
         this.busy.set(false);
         this.confirming.set(null);
-        this.removeFailed.set(year);
+        const message =
+          failure instanceof HttpErrorResponse && failure.status === 409
+            ? 'Året har registrerade månader och kan inte tas bort.'
+            : 'Det gick inte att ta bort. Försök igen.';
+        this.removeFailed.set({ year, message });
       },
     });
   }

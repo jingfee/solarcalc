@@ -11,18 +11,15 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
-import { desc, eq } from 'drizzle-orm';
+import { between, desc, eq } from 'drizzle-orm';
 import type { YearlyPrices } from '@solarcalc/shared';
 import { z } from 'zod';
 import type { AppDatabase } from '../db/database';
 import { DATABASE } from '../db/database.module';
-import { yearlyPrices } from '../db/schema';
-import { parse } from '../parse';
+import { months, yearlyPrices } from '../db/schema';
+import { decimals, parse } from '../parse';
 
-const price = z
-  .number()
-  .nonnegative()
-  .refine((value) => Number(value.toFixed(5)) === value, 'At most 5 decimals');
+const price = decimals(5).nonnegative();
 
 const prices = z.object({
   flatGridPrice: price,
@@ -68,11 +65,17 @@ export class YearlyPricesController {
 
   @Delete(':year')
   @HttpCode(204)
-  delete(@Param('year') year: string): void {
-    const { changes } = this.db
-      .delete(yearlyPrices)
-      .where(eq(yearlyPrices.year, Number(year)))
-      .run();
+  delete(@Param('year') param: string): void {
+    // One reading of the parameter, so that the check and the delete mean the same year.
+    const year = Number(param);
+    const registered = this.db
+      .select()
+      .from(months)
+      .where(between(months.month, `${year}-01`, `${year}-12`))
+      .limit(1)
+      .get();
+    if (registered) throw new ConflictException('The year has registered months');
+    const { changes } = this.db.delete(yearlyPrices).where(eq(yearlyPrices.year, year)).run();
     if (changes === 0) throw noSuchYear();
   }
 }
