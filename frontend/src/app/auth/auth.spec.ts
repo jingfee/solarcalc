@@ -39,6 +39,8 @@ describe('login', () => {
     }
     await navigation;
     await fixture.whenStable();
+    // Inställningar fetches the yearly prices as soon as it is shown.
+    if (url === '/installningar') http.expectOne('/api/yearly-prices').flush([]);
 
     const input = (name: string) => html.querySelector(`input[name="${name}"]`) as HTMLInputElement;
     const type = (name: string, value: string) => {
