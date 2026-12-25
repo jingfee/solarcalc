@@ -17,15 +17,13 @@ import { z } from 'zod';
 import type { AppDatabase } from '../db/database';
 import { DATABASE } from '../db/database.module';
 import { adjustments, investments } from '../db/schema';
-import { parse } from '../parse';
+import { decimals, parse } from '../parse';
 
 const date = z.iso
   .date()
   .refine((value) => value >= '2000' && value < '2101', 'The year must be 2000 to 2100');
 
-const amount = z
-  .number()
-  .refine((value) => Number(value.toFixed(2)) === value, 'At most 2 decimals');
+const amount = decimals(2);
 
 const noSuchRow = () => new NotFoundException('There is no such row');
 

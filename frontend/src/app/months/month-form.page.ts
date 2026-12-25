@@ -128,6 +128,9 @@ interface Loaded {
             <p class="text-sm text-muted">
               Räkna ut priset från fakturan, eller skriv det direkt. Ta kostnaden från
               specifikationen för köpt el, före avdrag för såld el, inklusive moms.
+              @if (month()) {
+                Skriv kostnaden igen för att räkna om priset.
+              }
             </p>
             <div class="grid gap-4 sm:grid-cols-2">
               <label class="flex flex-col gap-1.5 text-sm font-medium">
@@ -317,18 +320,17 @@ export class MonthFormPage implements OnInit {
     const loaded = this.loaded();
     if (!loaded || this.busy()) return;
     const month = this.month() ?? this.selected();
-    const refusal = this.refusal(month, loaded);
-    const values = refusal ?? readValues(this.draft(), month!, this.registered()?.fixedFee ?? null);
-    if (typeof values === 'string') {
-      this.error.set(values);
+    const outcome = this.refusal(month, loaded) ?? readValues(this.draft(), month!);
+    if (typeof outcome === 'string') {
+      this.error.set(outcome);
       return;
     }
 
     this.error.set(null);
     this.busy.set(true);
     const request = this.month()
-      ? this.http.put(`/api/months/${month}`, values)
-      : this.http.post('/api/months', { month, ...values });
+      ? this.http.put(`/api/months/${month}`, outcome)
+      : this.http.post('/api/months', { month, ...outcome });
     request.subscribe({
       next: () => void this.router.navigate(['/manad', month]),
       error: (failure: unknown) => {

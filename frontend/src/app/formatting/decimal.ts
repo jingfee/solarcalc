@@ -34,6 +34,7 @@ export function formatKronor(value: number): string {
   return KRONOR.format(Math.abs(value) < 0.005 ? 0 : value);
 }
 
+/** An amount of energy as it is shown. */
 export function formatKwh(value: number): string {
   return `${KWH.format(value)} kWh`;
 }

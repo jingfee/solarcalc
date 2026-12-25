@@ -17,12 +17,9 @@ import { z } from 'zod';
 import type { AppDatabase } from '../db/database';
 import { DATABASE } from '../db/database.module';
 import { months, yearlyPrices } from '../db/schema';
-import { parse } from '../parse';
+import { decimals, parse } from '../parse';
 
-const price = z
-  .number()
-  .nonnegative()
-  .refine((value) => Number(value.toFixed(5)) === value, 'At most 5 decimals');
+const price = decimals(5).nonnegative();
 
 const prices = z.object({
   flatGridPrice: price,
@@ -68,7 +65,9 @@ export class YearlyPricesController {
 
   @Delete(':year')
   @HttpCode(204)
-  delete(@Param('year') year: string): void {
+  delete(@Param('year') param: string): void {
+    // One reading of the parameter, so that the check and the delete mean the same year.
+    const year = Number(param);
     const registered = this.db
       .select()
       .from(months)
@@ -76,10 +75,7 @@ export class YearlyPricesController {
       .limit(1)
       .get();
     if (registered) throw new ConflictException('The year has registered months');
-    const { changes } = this.db
-      .delete(yearlyPrices)
-      .where(eq(yearlyPrices.year, Number(year)))
-      .run();
+    const { changes } = this.db.delete(yearlyPrices).where(eq(yearlyPrices.year, year)).run();
     if (changes === 0) throw noSuchYear();
   }
 }

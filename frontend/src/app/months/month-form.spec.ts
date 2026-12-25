@@ -204,6 +204,21 @@ describe('registering a month', () => {
     expect(html.querySelector('a[href="/installningar"]')).not.toBeNull();
   });
 
+  it('saves a changed fixed fee although the price is not calculated anew', async () => {
+    const { type, submit, text } = await open({
+      months: [registered('2026-02')],
+      edit: '2026-02',
+    });
+    expect(text()).toContain('Skriv kostnaden igen för att räkna om priset.');
+
+    await type({ fixedFee: '59' });
+    await submit();
+    const request = http.expectOne('/api/months/2026-02');
+
+    expect(request.request.body).toMatchObject({ fixedFee: 59, fifteenMinuteSupplyPrice: 0.8 });
+    request.flush(null, { status: 500, statusText: 'Error' });
+  });
+
   it('edits a month without changing which one it is', async () => {
     const { field, type, submit } = await open({
       months: [registered('2026-02')],

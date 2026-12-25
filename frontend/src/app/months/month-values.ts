@@ -106,26 +106,21 @@ function readField(draft: Draft, field: FieldSpec): number | string {
   return value;
 }
 
-/**
- * The values the form holds for `month`, or what is wrong with them. `keptFee` is the fee stored
- * with the month being edited, which stays when the price is not calculated anew.
- */
-export function readValues(
-  draft: Draft,
-  month: string,
-  keptFee: number | null,
-): MonthUpdate | string {
-  let fixedFee = keptFee;
+/** The values the form holds for `month`, or what is wrong with them. */
+export function readValues(draft: Draft, month: string): MonthUpdate | string {
+  // Kept also when the price is typed, to prefill the next month.
+  let fixedFee: number | null = null;
+  if (draft.fixedFee.trim() !== '') {
+    fixedFee = parseDecimal(draft.fixedFee);
+    if (fixedFee === null || fixedFee < 0) return 'Fast avgift: skriv ett tal, 0 eller mer.';
+    if (Number(fixedFee.toFixed(2)) !== fixedFee) return 'Fast avgift: högst 2 decimaler.';
+  }
   if (draft.cost.trim() !== '') {
-    const cost = parseDecimal(draft.cost);
-    const fee = parseDecimal(draft.fixedFee);
-    if (cost === null) return 'Kostnad för köpt el: skriv ett tal.';
-    if (fee === null || fee < 0) return 'Fast avgift: skriv ett tal, 0 eller mer.';
-    if (Number(fee.toFixed(2)) !== fee) return 'Fast avgift: högst 2 decimaler.';
+    if (parseDecimal(draft.cost) === null) return 'Kostnad för köpt el: skriv ett tal.';
+    if (fixedFee === null) return 'Fyll i Fast avgift.';
     const price = fifteenMinutePrice(draft);
     if (price === null) return 'Priset kan inte räknas ut utan köpt el.';
     draft = { ...draft, fifteenMinuteSupplyPrice: formatDecimalInput(price) };
-    fixedFee = fee;
   }
 
   const values = {} as Record<ValueField, number | null>;

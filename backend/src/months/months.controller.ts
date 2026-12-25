@@ -23,10 +23,7 @@ import { APP_CONFIG } from '../config/config.module';
 import type { AppDatabase } from '../db/database';
 import { DATABASE } from '../db/database.module';
 import { months, yearlyPrices } from '../db/schema';
-import { parse } from '../parse';
-
-const decimals = (count: number) =>
-  z.number().refine((value) => Number(value.toFixed(count)) === value, `At most ${count} decimals`);
+import { decimals, parse } from '../parse';
 
 const kwh = z.number().nonnegative();
 const price = decimals(5);
@@ -48,7 +45,7 @@ const valuesOfAMonth = values.extend({
 });
 
 /** The rules that take more than one field. */
-function check(month: MonthInput): MonthInput {
+function checkRules(month: MonthInput): MonthInput {
   if (month.sold > month.produced) throw new BadRequestException('sold may not exceed produced');
   if (isWinterMonth(month.month) !== (month.timeOfUseGridPrice !== null)) {
     throw new BadRequestException('timeOfUseGridPrice is for winter months, and required in them');
@@ -93,7 +90,7 @@ export class MonthsController {
 
   @Post()
   add(@Body() body: unknown): Month {
-    const added = check(parse(valuesOfAMonth, body));
+    const added = checkRules(parse(valuesOfAMonth, body));
     if (added.month > this.latestFinishedMonth()) {
       throw new BadRequestException('Only a finished month can be registered');
     }
@@ -106,7 +103,7 @@ export class MonthsController {
   @Put(':month')
   edit(@Param('month') month: string, @Body() body: unknown): Month {
     this.read(month);
-    const edited = check({ ...parse(values, body), month });
+    const edited = checkRules({ ...parse(values, body), month });
     this.db.update(months).set(edited).where(eq(months.month, month)).run();
     return withResult(edited, this.pricesOf(month));
   }

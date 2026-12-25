@@ -123,6 +123,14 @@ describe('months', () => {
     await agent.delete('/api/yearly-prices/2025').expect(204);
   });
 
+  it.each(['2025.0', '02025'])('keeps them when the year is written %s', async (year) => {
+    await add(WINTER).expect(201);
+
+    await agent.delete(`/api/yearly-prices/${year}`).expect(409);
+
+    expect((await list()).months).toHaveLength(1);
+  });
+
   it('refuses a month that is already registered, keeping the first', async () => {
     await add(WINTER).expect(201);
 
