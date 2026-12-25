@@ -1,0 +1,214 @@
+@import 'tailwindcss';
+
+/* Self-hosted, so no request leaves the home network. Swedish needs only latin and latin-ext. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url('@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500 700;
+  src: url('@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500 700;
+  src: url('@fontsource-variable/space-grotesk/files/space-grotesk-latin-ext-wght-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  --color-bg: #0a0c11;
+  --color-sidebar: #0d1016;
+  --color-surface-1: #12151c;
+  --color-surface-2: #181c25;
+  --color-surface-3: #20252f;
+  --color-line: rgba(255, 255, 255, 0.07);
+  --color-line-strong: rgba(255, 255, 255, 0.14);
+  --color-ink: #edeff5;
+  --color-muted: #8e95a6;
+  --color-accent: #ffd24a;
+  --color-on-accent: #231a00;
+  --color-positive: #5ee6a0;
+  --color-warning: #ff9b54;
+  --color-danger: #ff7a7a;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+@layer components {
+  /* The title of every page (the h1 already gets the display font) */
+  .page-title {
+    font-size: 28px;
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+  @media (min-width: 40rem) {
+    .page-title {
+      font-size: 30px;
+    }
+  }
+
+  /* Cards */
+  .card {
+    background: var(--color-surface-1);
+    border: 1px solid var(--color-line);
+    border-radius: 20px;
+  }
+
+  /* Navigation (the sidebar and the bottom tabs share these) */
+  .nav-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    color: var(--color-muted);
+    font-size: 15px;
+    font-weight: 500;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+  .nav-link:hover {
+    color: var(--color-ink);
+  }
+  .nav-link.active {
+    background: var(--color-surface-2);
+    color: var(--color-ink);
+  }
+  .nav-link.active .nav-icon {
+    color: var(--color-accent);
+  }
+  /* The sidebar marks the active row with an accent edge. */
+  aside .nav-link.active::before {
+    content: '';
+    position: absolute;
+    left: -12px;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--color-accent);
+  }
+  .rail-link {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 0;
+    color: var(--color-muted);
+    font-size: 10.5px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .rail-pill {
+    display: grid;
+    place-content: center;
+    width: 48px;
+    height: 32px;
+    border-radius: 16px;
+    transition: background-color 0.15s ease;
+  }
+  .rail-link.active {
+    color: var(--color-ink);
+  }
+  .rail-link.active .rail-pill {
+    background: var(--color-surface-3);
+  }
+  .rail-link.active .nav-icon {
+    color: var(--color-accent);
+  }
+  .tab-link {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 0 8px;
+    min-width: 0;
+    color: var(--color-muted);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .tab-link.active {
+    color: var(--color-ink);
+  }
+  /* Narrow phones: only the active tab names itself; the others keep the space so icons stay put. */
+  @media (max-width: 359.98px) {
+    /* Not visibility:hidden, which would also remove the name from screen readers. */
+    .tab-link:not(.active) .tab-label {
+      color: transparent;
+      user-select: none;
+    }
+  }
+  .tab-link.active .nav-icon {
+    color: var(--color-accent);
+  }
+  .tab-link.active::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 24px;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--color-accent);
+    box-shadow: 0 0 12px 1px var(--color-accent);
+    transform: translateX(-50%);
+  }
+}

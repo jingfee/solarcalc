@@ -1,20 +1,35 @@
-# Personal data: never commit
+# Personal data: never commit (the repo is public)
 *.xlsx
+*.xlsm
+*.xlsb
 *.xls
 *.ods
+*.numbers
+*.csv
 .~lock.*#
 /local/
+
+# Secrets
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+
+# Databases and backups
 *.db
-*.db-shm
-*.db-wal
-/data/
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+data/
+backups/
 
 # Dependencies and builds
 node_modules/
 dist/
+out-tsc/
 .angular/
 coverage/
+*.tsbuildinfo
 *.log
