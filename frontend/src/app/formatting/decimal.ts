@@ -1,7 +1,12 @@
 /** Any space, including the no-break spaces Swedish formatting uses for thousands. */
 const SPACES = /[\s\p{Zs}]/gu;
 const DECIMAL = /^-?\d+([.,]\d+)?$/;
-const KRONOR = new Intl.NumberFormat('sv-SE', { style: 'currency', currency: 'SEK' });
+const KRONOR = new Intl.NumberFormat('sv-SE', {
+  style: 'currency',
+  currency: 'SEK',
+});
+const KWH = new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 3 });
+const PERCENT = new Intl.NumberFormat('sv-SE', { style: 'percent', maximumFractionDigits: 0 });
 const PRICE = new Intl.NumberFormat('sv-SE', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 5,
@@ -25,5 +30,15 @@ export function formatPrice(value: number): string {
 
 /** An amount in kronor as it is shown. */
 export function formatKronor(value: number): string {
-  return KRONOR.format(value);
+  // No minus sign on an amount that rounds to zero.
+  return KRONOR.format(Math.abs(value) < 0.005 ? 0 : value);
+}
+
+export function formatKwh(value: number): string {
+  return `${KWH.format(value)} kWh`;
+}
+
+/** A ratio as a percentage, or a dash when there is none. */
+export function formatPercent(ratio: number | null): string {
+  return ratio === null ? '–' : PERCENT.format(ratio);
 }

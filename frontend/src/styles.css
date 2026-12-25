@@ -338,6 +338,9 @@
   .callout-danger {
     --callout-colour: var(--color-danger);
   }
+  .callout-warning {
+    --callout-colour: var(--color-warning);
+  }
 
   /* A wrong password shakes the login card. */
   .shake {
