@@ -44,6 +44,12 @@ describe('loadConfig', () => {
     );
   });
 
+  it('rejects a UTC offset, which would ignore daylight saving', () => {
+    expect(() => loadConfig({ ...validEnv, TIMEZONE: '+01:00' })).toThrow(
+      /TIMEZONE must be an IANA time zone/,
+    );
+  });
+
   it.each(['abc', '0', '65536', '80.5'])('rejects PORT %j', (port) => {
     expect(() => loadConfig({ ...validEnv, PORT: port })).toThrow(/PORT/);
   });

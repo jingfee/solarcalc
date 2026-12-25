@@ -38,6 +38,8 @@ const schema = z.object({
 });
 
 function isTimeZone(value: string): boolean {
+  // Intl also takes UTC offsets such as `+01:00`, which would ignore daylight saving.
+  if (/^[+-]/.test(value)) return false;
   try {
     new Intl.DateTimeFormat('sv-SE', { timeZone: value });
     return true;

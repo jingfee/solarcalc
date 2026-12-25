@@ -107,7 +107,7 @@
     border-radius: 20px;
   }
 
-  /* Navigation (the sidebar and the bottom tabs share these) */
+  /* Navigation: the sidebar, the rail and the bottom tabs */
   .nav-link {
     position: relative;
     display: flex;

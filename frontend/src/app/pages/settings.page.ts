@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { Page } from '../page/page';
 
 @Component({
-  selector: 'app-ar-page',
+  selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Page],
-  template: `<app-page title="År" />`,
+  template: `<app-page title="Inställningar" />`,
 })
-export class ArPage {}
+export class SettingsPage {}
