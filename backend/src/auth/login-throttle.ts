@@ -20,7 +20,7 @@ export class LoginThrottle {
    * Counts an attempt as a failure right away, before it is checked, so a burst of parallel
    * attempts cannot all slip under the limit. Call {@link forgive} if it turns out to be right.
    */
-  recordFailure(now: Date): number {
+  recordAttempt(now: Date): number {
     this.prune(now);
     const at = now.getTime();
     this.failures.push(at);

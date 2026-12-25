@@ -264,17 +264,15 @@
     transition:
       border-color 0.15s ease,
       box-shadow 0.15s ease;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
   }
   .field:focus-within {
     outline: none;
     border-color: var(--color-accent);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 22%, transparent);
-  }
-  .field {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0 14px;
   }
   .field-control {
     flex: 1;

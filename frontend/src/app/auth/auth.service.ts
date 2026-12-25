@@ -7,14 +7,14 @@ import { type Observable, catchError, map, of, tap } from 'rxjs';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly session = signal(false);
-  readonly signedIn = this.session.asReadonly();
+  private readonly isSignedIn = signal(false);
+  readonly signedIn = this.isSignedIn.asReadonly();
 
   /** Asks the server whether the session cookie is still good; remembered once it is. */
   check(): Observable<boolean> {
-    if (this.session()) return of(true);
+    if (this.isSignedIn()) return of(true);
     return this.http.get<MeResponse>('/api/auth/me').pipe(
-      tap(() => this.session.set(true)),
+      tap(() => this.isSignedIn.set(true)),
       map(() => true),
       // Without the server's word that there is a session, only the login page is shown.
       catchError(() => of(false)),
@@ -22,7 +22,9 @@ export class AuthService {
   }
 
   login(request: LoginRequest): Observable<void> {
-    return this.http.post<void>('/api/auth/login', request).pipe(tap(() => this.session.set(true)));
+    return this.http
+      .post<void>('/api/auth/login', request)
+      .pipe(tap(() => this.isSignedIn.set(true)));
   }
 
   /** Only a session the server has ended counts as logged out, so a failure goes to the caller. */
@@ -32,6 +34,6 @@ export class AuthService {
 
   /** The session is over, by logout or because the server rejected it. */
   markSignedOut(): void {
-    this.session.set(false);
+    this.isSignedIn.set(false);
   }
 }

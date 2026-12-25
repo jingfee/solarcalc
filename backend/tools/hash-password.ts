@@ -1,18 +1,16 @@
 // Makes the value for SOLARCALC_PASSWORD_HASH: `pnpm hash-password` (from the repository root).
 // Reads the password from standard input without echoing it, so it stays out of shell history.
 import { createInterface } from 'node:readline';
+import { Writable } from 'node:stream';
 import { hashPassword } from '../src/auth/password-hash.ts';
 
-const rl = createInterface({ input: process.stdin, output: process.stderr, terminal: true });
-const mutable = rl as unknown as { _writeToOutput: (text: string) => void };
-const write = mutable._writeToOutput.bind(rl);
-let prompting = true;
-mutable._writeToOutput = (text) => {
-  if (prompting && text.startsWith('Password')) write(text);
-};
+// readline echoes what is typed, and redraws the whole line on editing keys, so everything it
+// writes is thrown away and the prompt is written here instead.
+const muted = new Writable({ write: (_chunk, _encoding, done) => done() });
+const rl = createInterface({ input: process.stdin, output: muted, terminal: true });
 
-rl.question('Password: ', (password) => {
-  prompting = false;
+process.stderr.write('Password: ');
+rl.question('', (password) => {
   rl.close();
   process.stderr.write('\n');
   if (password === '') {

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { LOGIN_PATH } from './auth.guard';
+import { LOGIN_PATH } from './login-redirect';
 import { AuthService } from './auth.service';
 
 /** Logga ut, styled for where it sits: the sidebar, the rail or a page. */

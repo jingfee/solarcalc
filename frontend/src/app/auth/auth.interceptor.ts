@@ -2,8 +2,8 @@ import { HttpErrorResponse, type HttpInterceptorFn } from '@angular/common/http'
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
-import { LOGIN_PATH } from './auth.guard';
 import { AuthService } from './auth.service';
+import { LOGIN_PATH, returnParams } from './login-redirect';
 
 /** A 401 from the API means the session is gone: go to the login page and come back afterwards. */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
@@ -16,9 +16,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
         auth.markSignedOut();
         const here = router.url;
         if (!here.startsWith(LOGIN_PATH)) {
-          void router.navigate([LOGIN_PATH], {
-            queryParams: here === '/' ? {} : { tillbaka: here },
-          });
+          void router.navigate([LOGIN_PATH], { queryParams: returnParams(here) });
         }
       }
       return throwError(() => error);

@@ -10,7 +10,7 @@ import { sessions } from '../db/schema';
  * How long a session lasts. Browsers cap a cookie's lifetime at 400 days (Chrome, and the
  * standard's recommendation), so this is the longest a login can really last.
  */
-export const SESSION_DAYS = 400;
+const SESSION_DAYS = 400;
 export const SESSION_MS = SESSION_DAYS * 24 * 3600 * 1000;
 
 const hashId = (id: string) => createHash('sha256').update(id).digest('hex');

@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
+import { RETURN_PARAM } from '../auth/login-redirect';
 
 /** Only paths inside the app, so a crafted link cannot send the owner elsewhere after login. */
 function safeReturnUrl(value: string | null): string {
@@ -107,7 +108,7 @@ export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly returnUrl = safeReturnUrl(
-    inject(ActivatedRoute).snapshot.queryParamMap.get('tillbaka'),
+    inject(ActivatedRoute).snapshot.queryParamMap.get(RETURN_PARAM),
   );
 
   protected readonly username = signal('');

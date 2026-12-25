@@ -14,7 +14,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import type { MeResponse } from '@solarcalc/shared';
+import type { LoginRequest, MeResponse } from '@solarcalc/shared';
 import { CLOCK, type Clock } from '../clock';
 import { APP_CONFIG } from '../config/config.module';
 import type { AppConfig } from '../config/config';
@@ -52,9 +52,9 @@ export class AuthController {
       throw new HttpException('Too many failed attempts', HttpStatus.TOO_MANY_REQUESTS);
     }
 
-    // Counted as a failure until it proves otherwise; see LoginThrottle.recordFailure.
-    const attempt = this.throttle.recordFailure(this.clock.now());
-    const { username, password } = (body ?? {}) as { username?: unknown; password?: unknown };
+    // Counted as a failure until it proves otherwise; see LoginThrottle.recordAttempt.
+    const attempt = this.throttle.recordAttempt(this.clock.now());
+    const { username, password } = (body ?? {}) as Partial<Record<keyof LoginRequest, unknown>>;
     const given = typeof username === 'string' ? username : '';
     // Both checks always run, and neither short-circuits, so timing reveals nothing about which
     // of the two was wrong.
