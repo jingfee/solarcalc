@@ -4,6 +4,7 @@ import { AuthModule } from './auth/auth.module';
 import { CLOCK, type Clock } from './clock';
 import type { AppConfig } from './config/config';
 import { ConfigModule } from './config/config.module';
+import { DatedAmountsModule } from './dated-amounts/dated-amounts.module';
 import { DatabaseModule, type DatabaseLocation } from './db/database.module';
 import { HealthController } from './health/health.controller';
 import { YearlyPricesModule } from './yearly-prices/yearly-prices.module';
@@ -44,6 +45,7 @@ export class AppModule {
         DatabaseModule.register(options.database ?? { dataDir: options.config.dataDir }),
         AuthModule,
         YearlyPricesModule,
+        DatedAmountsModule,
         ...staticFrontendModules,
       ],
       controllers: [HealthController],

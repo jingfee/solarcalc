@@ -15,6 +15,13 @@
       "when": 1798235505382,
       "tag": "0001_yearly_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798236049547,
+      "tag": "0002_investments_and_adjustments",
+      "breakpoints": true
     }
   ]
 }

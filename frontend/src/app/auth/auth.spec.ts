@@ -39,8 +39,12 @@ describe('login', () => {
     }
     await navigation;
     await fixture.whenStable();
-    // Inställningar fetches the yearly prices as soon as it is shown.
-    if (url === '/installningar') http.expectOne('/api/yearly-prices').flush([]);
+    // Inställningar fetches its lists as soon as it is shown.
+    if (url === '/installningar') {
+      for (const list of ['yearly-prices', 'investments', 'adjustments']) {
+        http.expectOne(`/api/${list}`).flush([]);
+      }
+    }
 
     const input = (name: string) => html.querySelector(`input[name="${name}"]`) as HTMLInputElement;
     const type = (name: string, value: string) => {
