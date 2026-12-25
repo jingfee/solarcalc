@@ -1,4 +1,4 @@
-import { formatDecimalInput, formatPrice, parseDecimal } from './decimal';
+import { formatDecimalInput, formatKronor, formatPrice, parseDecimal } from './decimal';
 
 describe('parseDecimal', () => {
   it.each([
@@ -23,4 +23,15 @@ describe('showing a price', () => {
     [0.51234, '0,51234'],
     [0, '0,00'],
   ])('shows %f with 2 to 5 decimals', (value, text) => expect(formatPrice(value)).toBe(text));
+});
+
+describe('showing kronor', () => {
+  it.each([
+    [1234.5, '1 234,50 kr'],
+    [-500, '−500,00 kr'],
+    [0, '0,00 kr'],
+  ])('shows %f with 2 decimals', (value, text) =>
+    // Swedish formatting separates with no-break spaces.
+    expect(formatKronor(value).replace(/\s/g, ' ')).toBe(text),
+  );
 });

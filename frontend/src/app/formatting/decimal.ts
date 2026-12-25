@@ -1,6 +1,7 @@
 /** Any space, including the no-break spaces Swedish formatting uses for thousands. */
 const SPACES = /[\s\p{Zs}]/gu;
 const DECIMAL = /^-?\d+([.,]\d+)?$/;
+const KRONOR = new Intl.NumberFormat('sv-SE', { style: 'currency', currency: 'SEK' });
 const PRICE = new Intl.NumberFormat('sv-SE', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 5,
@@ -20,4 +21,9 @@ export function formatDecimalInput(value: number): string {
 /** A price in kr/kWh as it is shown. */
 export function formatPrice(value: number): string {
   return PRICE.format(value);
+}
+
+/** An amount in kronor as it is shown. */
+export function formatKronor(value: number): string {
+  return KRONOR.format(value);
 }

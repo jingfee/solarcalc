@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   ConflictException,
   Controller,
@@ -18,6 +17,7 @@ import { z } from 'zod';
 import type { AppDatabase } from '../db/database';
 import { DATABASE } from '../db/database.module';
 import { yearlyPrices } from '../db/schema';
+import { parse } from '../parse';
 
 const price = z
   .number()
@@ -32,12 +32,6 @@ const prices = z.object({
 });
 
 const pricesOfAYear = prices.extend({ year: z.int().min(2000).max(2100) });
-
-function parse<T>(schema: z.ZodType<T>, body: unknown): T {
-  const result = schema.safeParse(body ?? {});
-  if (!result.success) throw new BadRequestException(z.prettifyError(result.error));
-  return result.data;
-}
 
 const noSuchYear = () => new NotFoundException('There are no prices for that year');
 
