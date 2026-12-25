@@ -7,7 +7,8 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.spec.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "hash-password": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/hash-password.ts"
   },
   "dependencies": {
     "@nestjs/common": "~12.3.3",

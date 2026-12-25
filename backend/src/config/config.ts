@@ -1,5 +1,6 @@
 import { accessSync, constants, mkdirSync } from 'node:fs';
 import { z } from 'zod';
+import { isPasswordHash } from '../auth/password-hash';
 
 export interface AppConfig {
   /** Directory holding the SQLite database. */
@@ -8,6 +9,10 @@ export interface AppConfig {
   timezone: string;
   /** The port the backend listens on. */
   port: number;
+  /** The owner's username; there is no registration. */
+  username: string;
+  /** scrypt hash of the owner's password, made with `pnpm hash-password`; never the password itself. */
+  passwordHash: string;
 }
 
 export class ConfigError extends Error {
@@ -25,6 +30,10 @@ const required = (name: string) =>
 
 const schema = z.object({
   DATA_DIR: required('DATA_DIR'),
+  SOLARCALC_USERNAME: required('SOLARCALC_USERNAME'),
+  SOLARCALC_PASSWORD_HASH: required('SOLARCALC_PASSWORD_HASH').refine(isPasswordHash, {
+    error: 'SOLARCALC_PASSWORD_HASH is not a hash made by `pnpm hash-password`',
+  }),
   TIMEZONE: required('TIMEZONE').refine(isTimeZone, {
     error: 'TIMEZONE must be an IANA time zone such as Europe/Stockholm',
   }),
@@ -54,7 +63,13 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   if (!parsed.success) {
     throw new ConfigError(parsed.error.issues.map((issue) => issue.message));
   }
-  const { DATA_DIR: dataDir, TIMEZONE: timezone, PORT: port } = parsed.data;
+  const {
+    DATA_DIR: dataDir,
+    TIMEZONE: timezone,
+    PORT: port,
+    SOLARCALC_USERNAME: username,
+    SOLARCALC_PASSWORD_HASH: passwordHash,
+  } = parsed.data;
 
   try {
     mkdirSync(dataDir, { recursive: true });
@@ -63,5 +78,5 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     throw new ConfigError([`DATA_DIR cannot be created or written to: ${dataDir}`]);
   }
 
-  return { dataDir, timezone, port };
+  return { dataDir, timezone, port, username, passwordHash };
 }

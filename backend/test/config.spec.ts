@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ConfigError, loadConfig } from '../src/config/config';
+import { testConfig } from './support';
 
 describe('loadConfig', () => {
   let dir: string;
@@ -9,7 +10,12 @@ describe('loadConfig', () => {
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'solarcalc-config-'));
-    validEnv = { DATA_DIR: join(dir, 'data'), TIMEZONE: 'Europe/Stockholm' };
+    validEnv = {
+      DATA_DIR: join(dir, 'data'),
+      TIMEZONE: 'Europe/Stockholm',
+      SOLARCALC_USERNAME: 'owner',
+      SOLARCALC_PASSWORD_HASH: testConfig.passwordHash,
+    };
   });
 
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
@@ -19,6 +25,8 @@ describe('loadConfig', () => {
       dataDir: join(dir, 'data'),
       timezone: 'Europe/Stockholm',
       port: 3000,
+      username: 'owner',
+      passwordHash: testConfig.passwordHash,
     });
   });
 
@@ -28,11 +36,21 @@ describe('loadConfig', () => {
     expect([config.timezone, config.port]).toEqual(['America/New_York', 8080]);
   });
 
-  it.each(['DATA_DIR', 'TIMEZONE'])('names %s when it is missing', (name) => {
-    delete validEnv[name];
+  it('rejects a password hash not made by hash-password, without repeating it', () => {
+    const load = () => loadConfig({ ...validEnv, SOLARCALC_PASSWORD_HASH: 'hunter2' });
 
-    expect(() => loadConfig(validEnv)).toThrow(new RegExp(`${name} is required`));
+    expect(load).toThrow(/SOLARCALC_PASSWORD_HASH is not a hash made by `pnpm hash-password`/);
+    expect(load).not.toThrow(/hunter2/);
   });
+
+  it.each(['DATA_DIR', 'TIMEZONE', 'SOLARCALC_USERNAME', 'SOLARCALC_PASSWORD_HASH'])(
+    'names %s when it is missing',
+    (name) => {
+      delete validEnv[name];
+
+      expect(() => loadConfig(validEnv)).toThrow(new RegExp(`${name} is required`));
+    },
+  );
 
   it('rejects a blank data directory', () => {
     expect(() => loadConfig({ ...validEnv, DATA_DIR: '  ' })).toThrow(/DATA_DIR must not be empty/);
