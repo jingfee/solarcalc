@@ -2,7 +2,7 @@
 
 A private, single-user web app with a Swedish UI for tracking how much of a home solar and battery setup has paid for itself. See [`CONTEXT.md`](CONTEXT.md) for the domain language and [issue #1](https://github.com/jingfee/solarcalc/issues/1) for the spec.
 
-It is being built: so far it has the login and the empty pages.
+It is being built: so far it has the login, the yearly prices on Inställningar and otherwise empty pages.
 
 ## Layout
 

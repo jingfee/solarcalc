@@ -6,6 +6,7 @@ import type { AppConfig } from './config/config';
 import { ConfigModule } from './config/config.module';
 import { DatabaseModule, type DatabaseLocation } from './db/database.module';
 import { HealthController } from './health/health.controller';
+import { YearlyPricesModule } from './yearly-prices/yearly-prices.module';
 
 export const API_PREFIX = 'api';
 
@@ -42,6 +43,7 @@ export class AppModule {
         ConfigModule.register(options.config),
         DatabaseModule.register(options.database ?? { dataDir: options.config.dataDir }),
         AuthModule,
+        YearlyPricesModule,
         ...staticFrontendModules,
       ],
       controllers: [HealthController],
