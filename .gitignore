@@ -1,0 +1,20 @@
+# Personal data: never commit
+*.xlsx
+*.xls
+*.ods
+.~lock.*#
+/local/
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+/data/
+
+# Dependencies and builds
+node_modules/
+dist/
+.angular/
+coverage/
+*.log
