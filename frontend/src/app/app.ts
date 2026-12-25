@@ -1,6 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthService } from './auth/auth.service';
+import { LogoutButton } from './auth/logout-button';
 
 interface NavItem {
   readonly path: string;
@@ -26,7 +28,7 @@ const NAV_ITEMS: readonly NavItem[] = [
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [LogoutButton, NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <ng-template #icon let-paths let-size="size">
       <svg
@@ -48,76 +50,91 @@ const NAV_ITEMS: readonly NavItem[] = [
       </svg>
     </ng-template>
 
-    <aside
-      class="fixed inset-y-0 left-0 z-20 hidden w-[236px] flex-col border-r border-line bg-sidebar px-3 py-5 lg:flex"
-    >
-      <a routerLink="/" class="mb-6 flex items-center gap-3 px-3">
-        <img src="icon.svg" alt="" class="size-8" />
-        <span class="font-display text-xl font-bold tracking-tight">Solarcalc</span>
-      </a>
-      <nav aria-label="Huvudmeny" class="flex flex-col gap-1">
-        @for (item of items; track item.path) {
-          <a
-            [routerLink]="item.path"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
-            ariaCurrentWhenActive="page"
-            class="nav-link"
-          >
-            <ng-container *ngTemplateOutlet="icon; context: { $implicit: item.icon, size: 20 }" />
-            <span>{{ item.label }}</span>
-          </a>
-        }
-      </nav>
-    </aside>
+    @if (signedIn()) {
+      <aside
+        class="fixed inset-y-0 left-0 z-20 hidden w-[236px] flex-col border-r border-line bg-sidebar px-3 py-5 lg:flex"
+      >
+        <a routerLink="/" class="mb-6 flex items-center gap-3 px-3">
+          <img src="icon.svg" alt="" class="size-8" />
+          <span class="font-display text-xl font-bold tracking-tight">Solarcalc</span>
+        </a>
+        <nav aria-label="Huvudmeny" class="flex flex-col gap-1">
+          @for (item of items; track item.path) {
+            <a
+              [routerLink]="item.path"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+              ariaCurrentWhenActive="page"
+              class="nav-link"
+            >
+              <ng-container *ngTemplateOutlet="icon; context: { $implicit: item.icon, size: 20 }" />
+              <span>{{ item.label }}</span>
+            </a>
+          }
+        </nav>
+        <app-logout-button variant="sidebar" class="mt-auto" />
+      </aside>
 
-    <aside
-      data-rail
-      class="fixed inset-y-0 left-0 z-20 hidden w-[84px] flex-col items-center border-r border-line bg-sidebar py-4 sm:flex lg:hidden"
-    >
-      <img src="icon.svg" alt="Solarcalc" class="mb-5 size-10" />
-      <nav aria-label="Huvudmeny" class="flex w-full flex-col items-center gap-1">
-        @for (item of items; track item.path) {
-          <a
-            [routerLink]="item.path"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
-            ariaCurrentWhenActive="page"
-            class="rail-link"
-          >
-            <span class="rail-pill">
-              <ng-container *ngTemplateOutlet="icon; context: { $implicit: item.icon, size: 24 }" />
-            </span>
-            <span>{{ item.label }}</span>
-          </a>
-        }
-      </nav>
-    </aside>
+      <aside
+        data-rail
+        class="fixed inset-y-0 left-0 z-20 hidden w-[84px] flex-col items-center border-r border-line bg-sidebar py-4 sm:flex lg:hidden"
+      >
+        <img src="icon.svg" alt="Solarcalc" class="mb-5 size-10" />
+        <nav aria-label="Huvudmeny" class="flex w-full flex-col items-center gap-1">
+          @for (item of items; track item.path) {
+            <a
+              [routerLink]="item.path"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+              ariaCurrentWhenActive="page"
+              class="rail-link"
+            >
+              <span class="rail-pill">
+                <ng-container
+                  *ngTemplateOutlet="icon; context: { $implicit: item.icon, size: 24 }"
+                />
+              </span>
+              <span>{{ item.label }}</span>
+            </a>
+          }
+        </nav>
+        <app-logout-button variant="rail" class="mt-auto w-full" />
+      </aside>
+    }
 
-    <div class="pb-[calc(64px+env(safe-area-inset-bottom))] sm:pb-0 sm:pl-[84px] lg:pl-[236px]">
+    <div
+      [class]="
+        signedIn()
+          ? 'pb-[calc(64px+env(safe-area-inset-bottom))] sm:pb-0 sm:pl-[84px] lg:pl-[236px]'
+          : ''
+      "
+    >
       <router-outlet />
     </div>
 
-    <nav
-      data-tabs
-      aria-label="Flikar"
-      class="fixed inset-x-0 bottom-0 z-30 flex h-[calc(64px+env(safe-area-inset-bottom))] border-t border-line bg-sidebar pb-[env(safe-area-inset-bottom)] sm:hidden"
-    >
-      @for (item of items; track item.path) {
-        <a
-          [routerLink]="item.path"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: item.path === '/' }"
-          ariaCurrentWhenActive="page"
-          class="tab-link"
-        >
-          <ng-container *ngTemplateOutlet="icon; context: { $implicit: item.icon, size: 24 }" />
-          <span class="tab-label">{{ item.label }}</span>
-        </a>
-      }
-    </nav>
+    @if (signedIn()) {
+      <nav
+        data-tabs
+        aria-label="Flikar"
+        class="fixed inset-x-0 bottom-0 z-30 flex h-[calc(64px+env(safe-area-inset-bottom))] border-t border-line bg-sidebar pb-[env(safe-area-inset-bottom)] sm:hidden"
+      >
+        @for (item of items; track item.path) {
+          <a
+            [routerLink]="item.path"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+            ariaCurrentWhenActive="page"
+            class="tab-link"
+          >
+            <ng-container *ngTemplateOutlet="icon; context: { $implicit: item.icon, size: 24 }" />
+            <span class="tab-label">{{ item.label }}</span>
+          </a>
+        }
+      </nav>
+    }
   `,
 })
 export class App {
   protected readonly items = NAV_ITEMS;
+  protected readonly signedIn = inject(AuthService).signedIn;
 }

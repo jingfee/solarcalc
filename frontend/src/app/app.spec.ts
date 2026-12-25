@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
@@ -6,12 +8,18 @@ import { routes } from './app.routes';
 
 describe('App', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [App], providers: [provideRouter(routes)] });
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes)],
+    });
   });
 
   async function open(url: string) {
     const fixture = TestBed.createComponent(App);
-    await TestBed.inject(Router).navigateByUrl(url);
+    const navigation = TestBed.inject(Router).navigateByUrl(url);
+    const http = TestBed.inject(HttpTestingController);
+    (await vi.waitFor(() => http.expectOne('/api/auth/me'))).flush({ username: 'owner' });
+    await navigation;
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   }

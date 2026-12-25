@@ -1,0 +1,16 @@
+# Example for `docker compose` (or Komodo). Copy it, then copy .env.example to .env next to it
+# and fill in real values. Never commit the real files.
+services:
+  solarcalc:
+    image: ghcr.io/jingfee/solarcalc:latest
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      # Point your HTTPS reverse proxy at this port. Keep it on the home network or a VPN only.
+      - '3000:3000'
+    volumes:
+      # The database.
+      - solarcalc-data:/data
+
+volumes:
+  solarcalc-data:

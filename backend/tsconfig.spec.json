@@ -3,7 +3,8 @@
   "compilerOptions": {
     "rootDir": ".",
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "types": ["node", "vitest/globals"]
   },
-  "include": ["src", "test", "vitest.config.mts"]
+  "include": ["src", "test", "tools", "vitest.config.mts"]
 }
