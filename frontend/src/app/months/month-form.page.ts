@@ -10,7 +10,12 @@ import {
   type OnInit,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import type { Month, MonthsResponse, YearlyPrices } from '@solarcalc/shared';
+import type {
+  Month,
+  MonthsResponse,
+  VariableSupplyPriceResponse,
+  YearlyPrices,
+} from '@solarcalc/shared';
 import { forkJoin } from 'rxjs';
 import { formatDecimalInput, parseDecimal } from '../formatting/decimal';
 import { Page } from '../page/page';
@@ -192,6 +197,33 @@ interface Loaded {
                 GodEls prissida</a
               >.
             </p>
+            @switch (godelNote()) {
+              @case ('loading') {
+                <p role="status" class="text-sm text-muted">Hämtar priset från GodEl…</p>
+              }
+              @case ('fetched') {
+                <p role="status" class="text-sm text-muted">Priset är hämtat från GodEl.</p>
+              }
+              @case ('check') {
+                <p class="callout callout-warning">
+                  Priset är hämtat från GodEl. Förra månaden är inte registrerad, så kontrollera
+                  priset.
+                </p>
+              }
+              @case ('notUpdated') {
+                <div class="callout callout-warning items-center justify-between">
+                  GodEl verkar inte ha uppdaterat priset ännu
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="fetchPrice()">
+                    Försök igen
+                  </button>
+                </div>
+              }
+              @case ('failed') {
+                <p class="callout callout-warning">
+                  Det gick inte att hämta priset från GodEl. Skriv det själv.
+                </p>
+              }
+            }
             @if (samePrice()) {
               <p class="callout callout-warning">
                 Samma pris som förra månaden. Har GodEl uppdaterat sidan?
@@ -251,6 +283,9 @@ export class MonthFormPage implements OnInit {
   protected readonly draft = signal<Draft>(EMPTY_DRAFT);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
+  /** GodEl's price for the latest finished month; null until it is asked for. */
+  private readonly godel = signal<VariableSupplyPriceResponse | 'loading' | null>(null);
+  private readonly typedVariablePrice = signal(false);
 
   /** The month the form is about, `YYYY-MM`, or null while the year is not one. */
   protected readonly selected = computed(() => {
@@ -273,6 +308,28 @@ export class MonthFormPage implements OnInit {
     const year = Number(selected.slice(0, 4));
     return loaded.years.includes(year) ? null : year;
   });
+  /** GodEl's answer, when it is about the month the form is about. */
+  private readonly offered = computed(() => (this.isOffered() ? this.godel() : null));
+  private readonly isOffered = computed(
+    () => !this.month() && !this.taken() && this.selected() === this.loaded()?.latestFinishedMonth,
+  );
+  /** What to say about GodEl's price, while the owner has not put in one of their own. */
+  protected readonly godelNote = computed(() => {
+    const godel = this.offered();
+    if (godel === null || godel === 'loading') return godel;
+    // Without a price there is still the retry, once the field is empty again.
+    if (godel.price === null) return this.draft().variableSupplyPrice === '' ? godel.reason : null;
+    if (this.typedVariablePrice()) return null;
+    return godel.checkIt ? 'check' : 'fetched';
+  });
+  /** The draft, with GodEl's price where the owner has typed none. */
+  private readonly filled = computed(() => {
+    const draft = this.draft();
+    const godel = this.offered();
+    if (this.typedVariablePrice() || godel === null || godel === 'loading') return draft;
+    if (godel.price === null) return draft;
+    return { ...draft, variableSupplyPrice: formatDecimalInput(godel.price) };
+  });
   protected readonly winter = computed(() => isWinterMonth(`2000-${this.draft().monthNumber}`));
   protected readonly calculating = computed(() => this.draft().cost.trim() !== '');
   /** What the 15-minute price input shows. */
@@ -286,7 +343,7 @@ export class MonthFormPage implements OnInit {
     if (!selected) return false;
     const before = previousMonth(selected);
     const previous = this.loaded()?.months.find(({ month }) => month === before);
-    return previous?.variableSupplyPrice === parseDecimal(this.draft().variableSupplyPrice);
+    return previous?.variableSupplyPrice === parseDecimal(this.filled().variableSupplyPrice);
   });
 
   /** To the month being edited, or else to the year the form is about. */
@@ -309,25 +366,52 @@ export class MonthFormPage implements OnInit {
       next: ({ months, prices }) => {
         this.loaded.set({ ...months, years: prices.map(({ year }) => year) });
         this.draft.set(this.firstDraft(months));
+        this.fetchPriceOnce();
       },
       error: () => this.loadFailed.set(true),
     });
   }
 
   protected text(field: keyof Draft): string {
-    return this.draft()[field];
+    return this.filled()[field];
   }
 
   protected set(field: keyof Draft, value: string): void {
     this.draft.update((draft) => ({ ...draft, [field]: value }));
     this.error.set(null);
+    if (field === 'variableSupplyPrice') this.typedVariablePrice.set(true);
+    // An emptied field on another month is nothing to keep.
+    const changedMonth = field === 'year' || field === 'monthNumber';
+    if (changedMonth && this.draft().variableSupplyPrice === '') {
+      this.typedVariablePrice.set(false);
+    }
+    this.fetchPriceOnce();
+  }
+
+  protected fetchPrice(): void {
+    const month = this.loaded()!.latestFinishedMonth;
+    // Asked for by the owner, or before anything was typed.
+    if (this.draft().variableSupplyPrice === '') this.typedVariablePrice.set(false);
+    this.godel.set('loading');
+    this.http.get<VariableSupplyPriceResponse>(`/api/variable-supply-price/${month}`).subscribe({
+      next: (response) => {
+        this.godel.set(response);
+        // A complaint about the empty field is out of date once it is filled.
+        if (this.filled() !== this.draft()) this.error.set(null);
+      },
+      error: () => this.godel.set({ price: null, reason: 'failed' }),
+    });
+  }
+
+  private fetchPriceOnce(): void {
+    if (this.isOffered() && this.godel() === null) this.fetchPrice();
   }
 
   protected save(): void {
     const loaded = this.loaded();
     if (!loaded || this.busy()) return;
     const month = this.month() ?? this.selected();
-    const outcome = this.refusal(month, loaded) ?? readValues(this.draft(), month!);
+    const outcome = this.refusal(month, loaded) ?? readValues(this.filled(), month!);
     if (typeof outcome === 'string') {
       this.error.set(outcome);
       return;
