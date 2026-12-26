@@ -11,6 +11,7 @@ import { DatabaseModule, type DatabaseLocation } from './db/database.module';
 import { HealthController } from './health/health.controller';
 import { MonthsModule } from './months/months.module';
 import { YearlyPricesModule } from './yearly-prices/yearly-prices.module';
+import { YearsModule } from './years/years.module';
 
 export const API_PREFIX = 'api';
 
@@ -51,6 +52,7 @@ export class AppModule {
         YearlyPricesModule,
         DatedAmountsModule,
         MonthsModule,
+        YearsModule,
         BackupModule,
         ...staticFrontendModules,
       ],

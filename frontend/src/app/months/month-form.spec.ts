@@ -48,9 +48,11 @@ describe('registering a month', () => {
     months = [] as Month[],
     latest = '2026-03',
     edit = undefined as string | undefined,
+    prefill = undefined as string | undefined,
   } = {}) {
     const fixture = TestBed.createComponent(MonthFormPage);
     if (edit) fixture.componentRef.setInput('month', edit);
+    if (prefill) fixture.componentRef.setInput('startMonth', prefill);
     const html = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     http.expectOne('/api/months').flush({ latestFinishedMonth: latest, months });
@@ -91,6 +93,13 @@ describe('registering a month', () => {
 
     expect(field('monthNumber')!.value).toBe('03');
     expect(field('year')!.value).toBe('2026');
+  });
+
+  it('starts on the month it was opened for', async () => {
+    const { field } = await open({ prefill: '2025-11' });
+
+    expect(field('monthNumber')!.value).toBe('11');
+    expect(field('year')!.value).toBe('2025');
   });
 
   it('asks for the time-of-use price only in winter months', async () => {

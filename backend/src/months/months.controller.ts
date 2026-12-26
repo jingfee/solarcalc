@@ -13,17 +13,18 @@ import {
   Put,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { desc, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import type { Month, MonthInput, MonthsResponse, YearlyPrices } from '@solarcalc/shared';
 import { z } from 'zod';
-import { calculateMonth, isWinterMonth } from '../calculation/month-result';
-import { CLOCK, type Clock } from '../clock';
+import { isWinterMonth } from '../calculation/month-result';
+import { CLOCK, type Clock, ongoingMonth } from '../clock';
 import type { AppConfig } from '../config/config';
 import { APP_CONFIG } from '../config/config.module';
 import type { AppDatabase } from '../db/database';
 import { DATABASE } from '../db/database.module';
 import { months, yearlyPrices } from '../db/schema';
 import { decimals, parse } from '../parse';
+import { registeredMonths, withResult, yearOf } from './registered-months';
 
 const kwh = z.number().nonnegative();
 const price = decimals(5);
@@ -66,18 +67,9 @@ export class MonthsController {
   /** Newest month first. */
   @Get()
   list(): MonthsResponse {
-    const prices = new Map(
-      this.db
-        .select()
-        .from(yearlyPrices)
-        .all()
-        .map((row) => [row.year, row]),
-    );
-    const rows = this.db.select().from(months).orderBy(desc(months.month)).all();
     return {
       latestFinishedMonth: this.latestFinishedMonth(),
-      // Prices cannot be deleted while their year has months.
-      months: rows.map((row) => withResult(row, prices.get(yearOf(row.month))!)),
+      months: registeredMonths(this.db),
     };
   }
 
@@ -127,21 +119,9 @@ export class MonthsController {
 
   /** The month before the ongoing one where the owner is, as `YYYY-MM`. */
   private latestFinishedMonth(): string {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: this.config.timezone,
-      year: 'numeric',
-      month: 'numeric',
-    }).formatToParts(this.clock.now());
-    const part = (type: string) => Number(parts.find((p) => p.type === type)!.value);
+    const ongoing = ongoingMonth(this.clock, this.config.timezone);
     // Months count from 0 in Date, so this is the previous one, also in January.
-    const previous = new Date(Date.UTC(part('year'), part('month') - 2));
+    const previous = new Date(Date.UTC(yearOf(ongoing), Number(ongoing.slice(5)) - 2));
     return previous.toISOString().slice(0, 7);
   }
 }
-
-const yearOf = (month: string) => Number(month.slice(0, 4));
-
-const withResult = (month: MonthInput, prices: YearlyPrices): Month => ({
-  ...month,
-  result: calculateMonth(month, prices),
-});

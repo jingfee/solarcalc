@@ -205,9 +205,7 @@ interface Loaded {
             <p role="alert" class="callout callout-danger">{{ message }}</p>
           }
           <div class="flex justify-end gap-2">
-            <a class="btn btn-ghost" [routerLink]="month() ? ['/manad', month()] : ['/ar']">
-              Avbryt
-            </a>
+            <a class="btn btn-ghost" [routerLink]="cancelLink()"> Avbryt </a>
             <button type="submit" class="btn btn-primary" [disabled]="busy()">Spara</button>
           </div>
         </form>
@@ -239,6 +237,8 @@ export class MonthFormPage implements OnInit {
 
   /** The month being edited, from the route; absent for a new one. */
   readonly month = input<string>();
+  /** The month to start a new one on, `YYYY-MM`, from the query. */
+  readonly startMonth = input<string>();
 
   protected readonly fields = FIELDS;
   protected readonly energy = [FIELDS.bought, FIELDS.produced, FIELDS.sold];
@@ -287,6 +287,13 @@ export class MonthFormPage implements OnInit {
     const before = previousMonth(selected);
     const previous = this.loaded()?.months.find(({ month }) => month === before);
     return previous?.variableSupplyPrice === parseDecimal(this.draft().variableSupplyPrice);
+  });
+
+  /** To the month being edited, or else to the year the form is about. */
+  protected readonly cancelLink = computed(() => {
+    if (this.month()) return ['/manad', this.month()];
+    const year = this.selected()?.slice(0, 4);
+    return year ? ['/ar', year] : ['/ar'];
   });
 
   ngOnInit(): void {
@@ -367,10 +374,12 @@ export class MonthFormPage implements OnInit {
       const draft = draftOf(registered);
       return { ...draft, fixedFee: draft.fixedFee || fee };
     }
+    const asked = this.startMonth();
+    const start = asked && /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) ? asked : latestFinishedMonth;
     return {
       ...EMPTY_DRAFT,
-      year: latestFinishedMonth.slice(0, 4),
-      monthNumber: latestFinishedMonth.slice(5),
+      year: start.slice(0, 4),
+      monthNumber: start.slice(5),
       fixedFee: fee,
     };
   }

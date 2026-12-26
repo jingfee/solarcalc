@@ -10,23 +10,10 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import type { Month } from '@solarcalc/shared';
-import { formatKronor, formatKwh, formatPercent, formatPrice } from '../formatting/decimal';
+import { FigureCard, type Row, type Section } from '../figures/figure-card';
+import { formatKronor, formatKwh, formatPercent, formatPerKwh } from '../formatting/decimal';
 import { Page } from '../page/page';
 import { formatMonth } from './month';
-
-interface Row {
-  label: string;
-  value: string;
-  /** A sum of the rows above it. */
-  total?: boolean;
-}
-
-interface Section {
-  title: string;
-  rows: Row[];
-}
-
-const perKwh = (value: number | null) => (value === null ? '–' : `${formatPrice(value)} kr/kWh`);
 
 function sectionsOf(month: Month): Section[] {
   const { result } = month;
@@ -65,8 +52,8 @@ function sectionsOf(month: Month): Section[] {
       rows: [
         { label: 'Självförsörjning', value: formatPercent(result.selfSufficiency) },
         { label: 'Egenanvändning', value: formatPercent(result.selfUseShare) },
-        { label: 'Värde per använd kWh', value: perKwh(result.valuePerUsedKwh) },
-        { label: 'Värde per såld kWh', value: perKwh(result.valuePerSoldKwh) },
+        { label: 'Värde per använd kWh', value: formatPerKwh(result.valuePerUsedKwh) },
+        { label: 'Värde per såld kWh', value: formatPerKwh(result.valuePerSoldKwh) },
       ],
     },
     {
@@ -78,9 +65,9 @@ function sectionsOf(month: Month): Section[] {
         { label: 'Förbrukning egenproduktion', value: formatKwh(result.selfUsed) },
         ...(month.timeOfUseGridPrice === null
           ? []
-          : [{ label: 'Tidstariff', value: perKwh(month.timeOfUseGridPrice) }]),
-        { label: 'Elhandel faktura', value: perKwh(month.fifteenMinuteSupplyPrice) },
-        { label: 'Elhandel marknad', value: perKwh(month.variableSupplyPrice) },
+          : [{ label: 'Tidstariff', value: formatPerKwh(month.timeOfUseGridPrice) }]),
+        { label: 'Elhandel faktura', value: formatPerKwh(month.fifteenMinuteSupplyPrice) },
+        { label: 'Elhandel marknad', value: formatPerKwh(month.variableSupplyPrice) },
       ],
     },
   ];
@@ -90,7 +77,7 @@ function sectionsOf(month: Month): Section[] {
 @Component({
   selector: 'app-month-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Page, RouterLink],
+  imports: [FigureCard, Page, RouterLink],
   template: `
     <app-page [title]="title()">
       @if (failure() === 'missing') {
@@ -105,27 +92,14 @@ function sectionsOf(month: Month): Section[] {
       }
 
       @for (section of sections(); track section.title) {
-        <section class="card p-4 sm:p-6">
-          <h2 class="mb-3 text-lg font-semibold">{{ section.title }}</h2>
-          <dl class="flex flex-col text-sm">
-            @for (row of section.rows; track row.label) {
-              <div
-                class="flex justify-between gap-3 border-t border-line py-2"
-                [class.font-semibold]="row.total"
-              >
-                <dt [class.text-muted]="!row.total">{{ row.label }}</dt>
-                <dd class="text-right whitespace-nowrap tabular-nums">{{ row.value }}</dd>
-              </div>
-            }
-          </dl>
-        </section>
+        <app-figure-card [section]="section" />
       }
 
       @if (removeFailed()) {
         <p role="alert" class="callout callout-danger">Det gick inte att ta bort. Försök igen.</p>
       }
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <a class="btn btn-ghost" routerLink="/ar">Till År</a>
+        <a class="btn btn-ghost" [routerLink]="yearLink()">Till År</a>
         @if (value()) {
           <div class="flex flex-wrap gap-2">
             @if (confirming()) {
@@ -176,6 +150,7 @@ export class MonthPage implements OnInit {
   protected readonly busy = signal(false);
   protected readonly removeFailed = signal(false);
   protected readonly title = computed(() => formatMonth(this.month()));
+  protected readonly yearLink = computed(() => ['/ar', this.month().slice(0, 4)]);
   protected readonly sections = computed(() => {
     const month = this.value();
     return month ? sectionsOf(month) : [];
@@ -204,7 +179,7 @@ export class MonthPage implements OnInit {
     this.removeFailed.set(false);
     this.busy.set(true);
     this.http.delete(this.url).subscribe({
-      next: () => void this.router.navigate(['/ar']),
+      next: () => void this.router.navigate(this.yearLink()),
       error: () => {
         this.busy.set(false);
         this.confirming.set(false);
