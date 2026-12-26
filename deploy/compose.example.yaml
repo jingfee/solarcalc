@@ -9,7 +9,7 @@ services:
       # Point your HTTPS reverse proxy at this port. Keep it on the home network or a VPN only.
       - '3000:3000'
     volumes:
-      # The database.
+      # The database and its nightly backups.
       - solarcalc-data:/data
 
 volumes:

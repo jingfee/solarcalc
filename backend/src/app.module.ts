@@ -1,6 +1,8 @@
 import { type DynamicModule, Global, Module } from '@nestjs/common';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { AuthModule } from './auth/auth.module';
+import { BackupModule } from './backup/backup.module';
 import { CLOCK, type Clock } from './clock';
 import type { AppConfig } from './config/config';
 import { ConfigModule } from './config/config.module';
@@ -44,10 +46,12 @@ export class AppModule {
       imports: [
         ConfigModule.register(options.config),
         DatabaseModule.register(options.database ?? { dataDir: options.config.dataDir }),
+        ScheduleModule.forRoot(),
         AuthModule,
         YearlyPricesModule,
         DatedAmountsModule,
         MonthsModule,
+        BackupModule,
         ...staticFrontendModules,
       ],
       controllers: [HealthController],

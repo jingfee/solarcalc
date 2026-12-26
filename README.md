@@ -2,7 +2,7 @@
 
 A private, single-user web app with a Swedish UI for tracking how much of a home solar and battery setup has paid for itself. See [`CONTEXT.md`](CONTEXT.md) for the domain language and [issue #1](https://github.com/jingfee/solarcalc/issues/1) for the spec.
 
-It is being built: so far it has the login, the yearly prices, investments and adjustments on Inställningar, and otherwise empty pages.
+It is being built: so far it has the login, registering months and listing them with their gain, and the yearly prices, investments and adjustments on Inställningar. Översikt is still empty.
 
 ## Layout
 
@@ -45,7 +45,7 @@ The backend refuses to start unless the required variables are set and valid. Lo
 
 | Variable                  | Meaning                                             |
 | ------------------------- | --------------------------------------------------- |
-| `DATA_DIR`                | Directory for the SQLite database (`solarcalc.db`)  |
+| `DATA_DIR`                | Directory for the database and its backups          |
 | `TIMEZONE`                | The owner's IANA time zone, e.g. `Europe/Stockholm` |
 | `SOLARCALC_USERNAME`      | The owner's username for logging in                 |
 | `SOLARCALC_PASSWORD_HASH` | scrypt hash of the owner's password (see below)     |
@@ -63,4 +63,45 @@ Solarcalc is meant for the home network or a VPN, **behind HTTPS**: the session 
 
 CI runs the checks on every pull request. Pushes to `main` run them again and then publish a linux/amd64 image to `ghcr.io/jingfee/solarcalc`, tagged `latest` and the commit SHA.
 
-To run it, copy [`deploy/compose.example.yaml`](deploy/compose.example.yaml) to `compose.yaml` and [`deploy/.env.example`](deploy/.env.example) to `.env` next to it, fill in the values, and run `docker compose up -d`. Then point an HTTPS reverse proxy at port 3000. The database is in the volume mounted at `/data`. The image runs as a non-root user and has a health check on `/api/health`. To build it locally: `docker build -t solarcalc .`
+To run it, copy [`deploy/compose.example.yaml`](deploy/compose.example.yaml) to `compose.yaml` and [`deploy/.env.example`](deploy/.env.example) to `.env` next to it, fill in the values, and run `docker compose up -d`. Then point an HTTPS reverse proxy at port 3000. The database (`solarcalc.db`) and its backups are in the volume mounted at `/data`. The image runs as a non-root user and has a health check on `/api/health`. To build it locally: `docker build -t solarcalc .`
+
+## Backups
+
+Every night at 03:00 in `TIMEZONE` the app writes a consistent copy of the database to `DATA_DIR/backups/solarcalc-<yyyy-mm-dd>.db` and keeps the latest 7. A failed backup is logged (`docker compose logs solarcalc`), leaves earlier ones as they are and is tried again the next night. Nothing is written while the app is stopped.
+
+The backups are in the same volume as the database, so they do not survive losing the disk or the volume. To keep copies elsewhere, copy them out from time to time:
+
+```bash
+docker compose cp solarcalc:/data/backups ./solarcalc-backups
+```
+
+The copies hold your real figures, so keep them private.
+
+## Restoring a backup
+
+Restoring replaces the whole database: everything entered after the backup was made is lost. The commands are run next to `compose.yaml`.
+
+1. Stop the app, and see which backups there are:
+
+   ```bash
+   docker compose stop solarcalc
+   docker compose run --rm --no-deps solarcalc ls /data/backups
+   ```
+
+2. Put the one you want in place of the database, after putting the current database aside. Change the date in the first line:
+
+   ```bash
+   docker compose run --rm --no-deps solarcalc sh -ec '
+     backup=/data/backups/solarcalc-2026-01-31.db
+     test -f "$backup"
+     cd /data
+     for file in solarcalc.db solarcalc.db-wal solarcalc.db-shm; do
+       if [ -f "$file" ]; then mv "$file" "before-restore-$file"; fi
+     done
+     cp "$backup" solarcalc.db
+   '
+   ```
+
+3. Start the app again with `docker compose start solarcalc`, and check that the figures are right.
+
+The `-wal` and `-shm` files belong to the old database, which is why they are moved away with it. Once you are satisfied, remove the `before-restore-*` files.
