@@ -25,8 +25,8 @@ describe('login', () => {
   });
 
   afterEach(() => {
-    // År, which several tests pass through, fetches its months.
-    http.match('/api/months');
+    // År, which several tests pass through, fetches its year.
+    http.match('/api/years/current');
     http.verify();
   });
 

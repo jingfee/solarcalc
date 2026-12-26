@@ -43,3 +43,13 @@ export function formatKwh(value: number): string {
 export function formatPercent(ratio: number | null): string {
   return ratio === null ? '–' : PERCENT.format(ratio);
 }
+
+/** A price or value per kWh with its unit, or a dash when there is none. */
+export function formatPerKwh(value: number | null): string {
+  return value === null ? '–' : `${formatPrice(value)} kr/kWh`;
+}
+
+/** An amount in kronor with a plus or minus sign, for a difference. */
+export function formatKronorChange(value: number): string {
+  return `${value >= 0.005 ? '+' : ''}${formatKronor(value)}`;
+}

@@ -78,6 +78,12 @@ describe('a month', () => {
     expect(text()).toMatch(/Egenanvändning ?–/);
   });
 
+  it('leads back to the month’s year', async () => {
+    const { html } = await open(month(0));
+
+    expect(html.querySelector('a[href="/ar/2025"]')).not.toBeNull();
+  });
+
   it('hides a tax reduction of 0', async () => {
     const { text } = await open(month(0));
 
@@ -96,6 +102,6 @@ describe('a month', () => {
     await fixture.whenStable();
 
     expect(request.request.method).toBe('DELETE');
-    expect(navigate).toHaveBeenCalledWith(['/ar']);
+    expect(navigate).toHaveBeenCalledWith(['/ar', '2025']);
   });
 });

@@ -15,6 +15,7 @@ export const routes: Routes = [
     children: [
       { path: '', component: OverviewPage, title: 'Solarcalc' },
       { path: 'ar', component: YearPage, title: 'År – Solarcalc' },
+      { path: 'ar/:year', component: YearPage, title: 'År – Solarcalc' },
       { path: 'manad/ny', component: MonthFormPage, title: 'Registrera månad – Solarcalc' },
       { path: 'manad/:month', component: MonthPage, title: 'Månad – Solarcalc' },
       { path: 'manad/:month/andra', component: MonthFormPage, title: 'Ändra månad – Solarcalc' },
