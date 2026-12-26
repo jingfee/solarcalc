@@ -85,9 +85,10 @@ export interface ChartPoint {
         </div>
         <div class="relative mt-1 h-4" aria-hidden="true">
           @for (tick of xTicks(); track tick.pct) {
+            <!-- Centred on its point, but kept inside the plot at the edges. -->
             <span
               class="absolute -translate-x-1/2 text-[11px] whitespace-nowrap text-muted tabular-nums"
-              [style.left.%]="tick.pct"
+              [style.left]="'clamp(14px, ' + tick.pct + '%, calc(100% - 14px))'"
               >{{ tick.label }}</span
             >
           }

@@ -1,10 +1,9 @@
 import { desc } from 'drizzle-orm';
 import type { Month, MonthInput, YearlyPrices } from '@solarcalc/shared';
+import { yearOf } from '../calculation/helpers';
 import { calculateMonth } from '../calculation/month-result';
 import type { AppDatabase } from '../db/database';
 import { months, yearlyPrices } from '../db/schema';
-
-export const yearOf = (month: string) => Number(month.slice(0, 4));
 
 export const withResult = (month: MonthInput, prices: YearlyPrices): Month => ({
   ...month,

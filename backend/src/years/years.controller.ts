@@ -1,5 +1,6 @@
 import { BadRequestException, Controller, Get, Inject, Param } from '@nestjs/common';
 import type { YearMonth, YearResponse } from '@solarcalc/shared';
+import { yearOf } from '../calculation/helpers';
 import { calculateYear, changeFromYearBefore, figuresOf } from '../calculation/year-result';
 import { CLOCK, type Clock, ongoingMonth } from '../clock';
 import type { AppConfig } from '../config/config';
@@ -7,7 +8,7 @@ import { APP_CONFIG } from '../config/config.module';
 import type { AppDatabase } from '../db/database';
 import { DATABASE } from '../db/database.module';
 import { adjustments, yearlyPrices } from '../db/schema';
-import { registeredMonths, yearOf } from '../months/registered-months';
+import { registeredMonths } from '../months/registered-months';
 
 @Controller('years')
 export class YearsController {

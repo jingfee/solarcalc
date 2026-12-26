@@ -80,6 +80,21 @@ describe('Översikt', () => {
     expect(text()).toMatch(/Årlig avkastning ?19 %/);
   });
 
+  it('does not say 100 % while some is left', async () => {
+    const { html, text } = await open(overview({ paidBack: 0.996 }));
+
+    expect(text()).toMatch(/99 %/);
+    expect(html.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('99');
+  });
+
+  it('labels a chart that has no January', async () => {
+    const { chart, clean } = await open(
+      overview({ accumulated: [{ month: '2026-03', gain: 100, investment: 6200 }] }),
+    );
+
+    expect(clean(chart('accumulated'))).toContain('2026');
+  });
+
   it('gives the month everything was paid back', async () => {
     const { text } = await open(
       overview({ paidBack: 1.2, paidBackMonth: '2026-01', estimatedPaybackMonth: null }),

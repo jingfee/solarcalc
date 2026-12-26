@@ -87,6 +87,13 @@ describe('the estimate', () => {
     expect(overview.estimatedPaybackMonth).toBeNull();
   });
 
+  it('gives no date when it is too far off to write as a month', () => {
+    const overview = calculateOverview(run('2025-01', 12, 0.01), [amount('2025-01-01', 5000)], []);
+
+    expect(overview.estimatedPaybackMonth).toBeNull();
+    expect(overview.yearlyReturn).toBeGreaterThan(0);
+  });
+
   it('gives the month everything was paid back instead', () => {
     const overview = calculateOverview(run('2025-01', 12, 100), [amount('2025-01-01', 450)], []);
 

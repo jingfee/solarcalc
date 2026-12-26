@@ -3,7 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 import type { OverviewResponse } from '@solarcalc/shared';
 import { AccumulatedGainChart } from '../charts/accumulated-gain-chart';
-import { GAIN_PARTS, YearlyGainChart } from '../charts/yearly-gain-chart';
+import { YearlyGainChart } from '../charts/yearly-gain-chart';
+import { GAIN_PARTS } from '../figures/gain-parts';
 import { FigureCard, type Section } from '../figures/figure-card';
 import { formatKronor, formatPercent } from '../formatting/decimal';
 import { formatMonth } from '../months/month';
@@ -12,6 +13,8 @@ import { Page } from '../page/page';
 function paybackOf(overview: OverviewResponse) {
   const { paidBack, paidBackMonth, estimatedPaybackMonth, yearlyReturn } = overview;
   if (paidBack === null) return null;
+  // Rounded down, so that it does not say 100 % while some is left.
+  const shown = paidBack > 0 ? Math.floor(paidBack * 100 + 1e-9) / 100 : paidBack;
   const facts: { label: string; value: string }[] = [];
   if (paidBackMonth) {
     facts.push({ label: 'Återbetald', value: formatMonth(paidBackMonth) });
@@ -22,10 +25,10 @@ function paybackOf(overview: OverviewResponse) {
     facts.push({ label: 'Årlig avkastning', value: formatPercent(yearlyReturn) });
   }
   return {
-    percent: formatPercent(paidBack),
+    percent: formatPercent(shown),
     kronor: `${formatKronor(overview.gain.total)} av ${formatKronor(overview.investment)}`,
     /** How far the progress bar is filled; it has no room for less than nothing or more than all. */
-    filled: Math.round(Math.min(Math.max(paidBack, 0), 1) * 100),
+    filled: Math.round(Math.min(Math.max(shown, 0), 1) * 100),
     facts,
   };
 }

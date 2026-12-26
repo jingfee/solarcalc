@@ -1,5 +1,6 @@
 // The calculations over a year. Pure, like the month's.
 import type { Figures, Month } from '@solarcalc/shared';
+import { sum } from './helpers';
 import { keyFigures, type RatioBasis, soldEarningsOf, usedValueOf } from './month-result';
 
 export function figuresOf(month: Month): Figures {
@@ -20,9 +21,6 @@ export function figuresOf(month: Month): Figures {
 export function changeFromYearBefore(month: Month, before: Month | undefined): number | null {
   return before ? month.result.gain - before.result.gain : null;
 }
-
-const sum = <T>(items: T[], of: (item: T) => number) =>
-  items.reduce((total, item) => total + of(item), 0);
 
 /** A year's registered months added up, with the adjustments dated in it. */
 export function calculateYear(months: Month[], adjustmentAmounts: number[]) {

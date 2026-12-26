@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Figures, YearResponse } from '@solarcalc/shared';
+import { gainPartLabel } from '../figures/gain-parts';
 import { FigureCard, type Row, type Section } from '../figures/figure-card';
 import {
   formatKronor,
@@ -32,9 +33,9 @@ const COLUMNS: readonly Column[] = [
   { name: 'produced', label: 'Producerat', format: formatKwh },
   { name: 'sold', label: 'Inmatat', format: formatKwh },
   { name: 'selfUsed', label: 'Förbrukning egenproduktion', format: formatKwh },
-  { name: 'solarGain', label: 'Solproduktion', format: formatKronor },
-  { name: 'timeOfUseGain', label: 'Besparning tidstariff', format: formatKronor },
-  { name: 'fifteenMinuteGain', label: 'Besparning timpris', format: formatKronor },
+  { name: 'solarGain', label: gainPartLabel('solarGain'), format: formatKronor },
+  { name: 'timeOfUseGain', label: gainPartLabel('timeOfUseGain'), format: formatKronor },
+  { name: 'fifteenMinuteGain', label: gainPartLabel('fifteenMinuteGain'), format: formatKronor },
   { name: 'gain', label: 'Intjänat', format: formatKronor },
 ];
 

@@ -24,7 +24,8 @@ import type { AppDatabase } from '../db/database';
 import { DATABASE } from '../db/database.module';
 import { months, yearlyPrices } from '../db/schema';
 import { decimals, parse } from '../parse';
-import { registeredMonths, withResult, yearOf } from './registered-months';
+import { yearOf } from '../calculation/helpers';
+import { registeredMonths, withResult } from './registered-months';
 
 const kwh = z.number().nonnegative();
 const price = decimals(5);

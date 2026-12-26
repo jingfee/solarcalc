@@ -1,18 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { GainParts, OverviewResponse } from '@solarcalc/shared';
+import { GAIN_PARTS } from '../figures/gain-parts';
 import { formatKronor } from '../formatting/decimal';
 import { kronorAxis } from './axis';
 import { ChartCard, type ChartPoint, type LegendItem } from './chart-card';
-
-type Part = Exclude<keyof GainParts, 'total'>;
-
-/** In stacking order, which the colours are validated for, on the card's dark surface. */
-export const GAIN_PARTS: readonly { name: Part; label: string; colour: string }[] = [
-  { name: 'solarGain', label: 'Solproduktion', colour: '#d28e05' },
-  { name: 'timeOfUseGain', label: 'Besparning tidstariff', colour: '#00a888' },
-  { name: 'fifteenMinuteGain', label: 'Besparning timpris', colour: '#e76624' },
-  { name: 'adjustments', label: 'Övriga poster', colour: '#338ced' },
-];
 
 const LEGEND: LegendItem[] = GAIN_PARTS.map(({ label, colour }) => ({
   label,
@@ -44,8 +35,9 @@ const extent = (parts: GainParts, sign: 1 | -1) =>
           <div class="relative h-full min-w-0 flex-1">
             @for (segment of bar.segments; track segment.name) {
               <div
-                class="absolute left-1/2 w-3/5 max-w-6 -translate-x-1/2 border-y border-surface-1"
+                class="absolute left-1/2 min-h-0.5 w-3/5 max-w-6 -translate-x-1/2 border-surface-1"
                 [class]="segment.end"
+                [class.border-y]="segment.height > 3"
                 [attr.data-segment]="bar.year + '-' + segment.name"
                 [style.top.%]="segment.top"
                 [style.height.%]="segment.height"

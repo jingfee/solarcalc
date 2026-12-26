@@ -1,14 +1,13 @@
 // The calculations over all time. Pure, like the month's.
 import type { DatedAmount, GainParts, Month, OverviewResponse } from '@solarcalc/shared';
+import { sum, yearOf } from './helpers';
 
 /** A month as a number that counts up by one a month. */
-const indexOf = (month: string) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
+const monthNumber = (month: string) =>
+  Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
 
 const monthAt = (index: number) =>
   `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
-
-const sum = <T>(items: T[], of: (item: T) => number) =>
-  items.reduce((total, item) => total + of(item), 0);
 
 function gainParts(months: Month[], adjustments: DatedAmount[]): GainParts {
   const parts = {
@@ -22,7 +21,6 @@ function gainParts(months: Month[], adjustments: DatedAmount[]): GainParts {
 
 /** Every year from the first with a registered month or an adjustment to the last. */
 function yearsOf(months: Month[], adjustments: DatedAmount[]): OverviewResponse['years'] {
-  const yearOf = (date: string) => Number(date.slice(0, 4));
   const years = [
     ...months.map(({ month }) => yearOf(month)),
     ...adjustments.map(({ date }) => yearOf(date)),
@@ -47,11 +45,11 @@ function accumulatedOf(
   adjustments: DatedAmount[],
 ): OverviewResponse['accumulated'] {
   const gains = [
-    ...months.map(({ month, result }) => ({ at: indexOf(month), amount: result.gain })),
-    ...adjustments.map(({ date, amount }) => ({ at: indexOf(date), amount })),
+    ...months.map(({ month, result }) => ({ at: monthNumber(month), amount: result.gain })),
+    ...adjustments.map(({ date, amount }) => ({ at: monthNumber(date), amount })),
   ];
-  const paid = investments.map(({ date, amount }) => ({ at: indexOf(date), amount }));
-  const all = [...gains, ...paid].map(({ at }) => at);
+  const invested = investments.map(({ date, amount }) => ({ at: monthNumber(date), amount }));
+  const all = [...gains, ...invested].map(({ at }) => at);
   if (all.length === 0) return [];
   const first = Math.min(...all);
   let gain = 0;
@@ -60,7 +58,7 @@ function accumulatedOf(
     const at = first + offset;
     const inMonth = (item: { at: number }) => item.at === at;
     gain += sum(gains.filter(inMonth), ({ amount }) => amount);
-    investment += sum(paid.filter(inMonth), ({ amount }) => amount);
+    investment += sum(invested.filter(inMonth), ({ amount }) => amount);
     return { month: monthAt(at), gain, investment };
   });
 }
@@ -106,7 +104,9 @@ export function calculateOverview(
   if (investment > 0 && pace !== null && paidBackMonth === null) {
     // The slack keeps a whole number of months from being rounded up past itself.
     const monthsLeft = Math.ceil(((investment - gain.total) / pace) * 12 - 1e-6);
-    estimatedPaybackMonth = monthAt(indexOf(lastTwelve[0]!.month) + monthsLeft);
+    const paidBackAt = monthNumber(lastTwelve[0]!.month) + monthsLeft;
+    // A barely positive pace can point further off than a `YYYY-MM` month can say.
+    if (paidBackAt < 10_000 * 12) estimatedPaybackMonth = monthAt(paidBackAt);
   }
 
   return {

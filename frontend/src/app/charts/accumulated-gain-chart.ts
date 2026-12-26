@@ -65,7 +65,7 @@ export class AccumulatedGainChart {
   protected readonly axis = computed(() =>
     kronorAxis(this.months().flatMap(({ gain, investment }) => [gain, investment])),
   );
-  /** Each point in the middle of its month, with the line reaching both edges of the plot. */
+  /** Each point in the middle of its month. */
   protected readonly gainLine = computed(() => {
     const months = this.months();
     const { top } = this.axis();
@@ -90,9 +90,13 @@ export class AccumulatedGainChart {
   /** At each January, or every few, so the labels fit on a phone. */
   protected readonly xTicks = computed(() => {
     const months = this.months();
-    const januaries = months
-      .map(({ month }, index) => ({ month, pct: ((index + 0.5) / months.length) * 100 }))
-      .filter(({ month }) => month.endsWith('-01'));
+    const placed = months.map(({ month }, index) => ({
+      month,
+      pct: ((index + 0.5) / months.length) * 100,
+    }));
+    let januaries = placed.filter(({ month }) => month.endsWith('-01'));
+    // Within one year there may be no January; the first month then says which year it is.
+    if (januaries.length === 0) januaries = placed.slice(0, 1);
     const every = Math.ceil(januaries.length / 6);
     return januaries
       .filter((_, index) => index % every === 0)
