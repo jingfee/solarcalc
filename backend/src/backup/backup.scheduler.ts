@@ -9,11 +9,11 @@ import { APP_CONFIG } from '../config/config.module';
 import { DATABASE } from '../db/database.module';
 import type { AppDatabase } from '../db/database';
 
-export const BACKUP_JOB = 'database-backup';
+const BACKUP_JOB = 'database-backup';
 /** Every night at 03:00 in the configured time zone. */
-export const BACKUP_SCHEDULE = '0 3 * * *';
-export const BACKUPS_DIR_NAME = 'backups';
-export const BACKUPS_TO_KEEP = 7;
+const BACKUP_SCHEDULE = '0 3 * * *';
+const BACKUPS_DIR_NAME = 'backups';
+const BACKUPS_TO_KEEP = 7;
 
 const BACKUP_FILE = /^solarcalc-\d{4}-\d{2}-\d{2}\.db$/;
 

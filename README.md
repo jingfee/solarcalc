@@ -72,7 +72,8 @@ Every night at 03:00 in `TIMEZONE` the app writes a consistent copy of the datab
 The backups are in the same volume as the database, so they do not survive losing the disk or the volume. To keep copies elsewhere, copy them out from time to time:
 
 ```bash
-docker compose cp solarcalc:/data/backups ./solarcalc-backups
+mkdir -p solarcalc-backups
+docker compose cp solarcalc:/data/backups "./solarcalc-backups/$(date +%Y%m%d-%H%M%S)"
 ```
 
 The copies hold your real figures, so keep them private.
@@ -88,15 +89,17 @@ Restoring replaces the whole database: everything entered after the backup was m
    docker compose run --rm --no-deps solarcalc ls /data/backups
    ```
 
-2. Put the one you want in place of the database, after putting the current database aside. Change the date in the first line:
+2. Put the one you want in place of the database. The current database is first moved to a `before-restore-<time>` directory. Change the date in the first line:
 
    ```bash
    docker compose run --rm --no-deps solarcalc sh -ec '
      backup=/data/backups/solarcalc-2026-01-31.db
      test -f "$backup"
      cd /data
+     aside=before-restore-$(date +%Y%m%d-%H%M%S)
+     mkdir "$aside"
      for file in solarcalc.db solarcalc.db-wal solarcalc.db-shm; do
-       if [ -f "$file" ]; then mv "$file" "before-restore-$file"; fi
+       if [ -f "$file" ]; then mv "$file" "$aside/"; fi
      done
      cp "$backup" solarcalc.db
    '
@@ -104,4 +107,16 @@ Restoring replaces the whole database: everything entered after the backup was m
 
 3. Start the app again with `docker compose start solarcalc`, and check that the figures are right.
 
-The `-wal` and `-shm` files belong to the old database, which is why they are moved away with it. Once you are satisfied, remove the `before-restore-*` files.
+The `-wal` and `-shm` files belong to the old database, which is why they are moved away with it. Once you are satisfied, remove the `before-restore-*` directories.
+
+### From a copy kept elsewhere
+
+If the volume is lost, or the backup you want is only among your own copies, first put it back into the volume. Change the folder and the date in the `cp` line, and then follow the steps above:
+
+```bash
+docker compose run --rm --no-deps --user root -v "$PWD/solarcalc-backups:/copies:ro,z" solarcalc sh -ec '
+  mkdir -p /data/backups
+  cp /copies/20260201-120000/solarcalc-2026-01-31.db /data/backups/
+  chown -R node:node /data/backups
+'
+```
