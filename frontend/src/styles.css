@@ -66,6 +66,14 @@
   --color-danger: #ff7a7a;
 }
 
+/* The parts of a gain. Static, since only TypeScript names them. */
+@theme static {
+  --color-chart-solar: #d28e05;
+  --color-chart-time-of-use: #00a888;
+  --color-chart-fifteen-minute: #e76624;
+  --color-chart-adjustments: #338ced;
+}
+
 @layer base {
   :root {
     color-scheme: dark;

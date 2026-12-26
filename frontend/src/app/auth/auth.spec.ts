@@ -25,7 +25,8 @@ describe('login', () => {
   });
 
   afterEach(() => {
-    // År, which several tests pass through, fetches its year.
+    // Översikt and År, which several tests pass through, fetch their figures.
+    http.match('/api/overview');
     http.match('/api/years/current');
     http.verify();
   });

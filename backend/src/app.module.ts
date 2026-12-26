@@ -10,6 +10,7 @@ import { DatedAmountsModule } from './dated-amounts/dated-amounts.module';
 import { DatabaseModule, type DatabaseLocation } from './db/database.module';
 import { HealthController } from './health/health.controller';
 import { MonthsModule } from './months/months.module';
+import { OverviewModule } from './overview/overview.module';
 import { YearlyPricesModule } from './yearly-prices/yearly-prices.module';
 import { YearsModule } from './years/years.module';
 
@@ -52,6 +53,7 @@ export class AppModule {
         YearlyPricesModule,
         DatedAmountsModule,
         MonthsModule,
+        OverviewModule,
         YearsModule,
         BackupModule,
         ...staticFrontendModules,
