@@ -65,6 +65,10 @@ CI runs the checks on every pull request. Pushes to `main` run them again and th
 
 To run it, copy [`deploy/compose.example.yaml`](deploy/compose.example.yaml) to `compose.yaml` and [`deploy/.env.example`](deploy/.env.example) to `.env` next to it, fill in the values, and run `docker compose up -d`. Then point an HTTPS reverse proxy at port 3000. The database (`solarcalc.db`) and its backups are in the volume mounted at `/data`. The image runs as a non-root user and has a health check on `/api/health`. To build it locally: `docker build -t solarcalc .`
 
+## GodEl's price
+
+When the form is opened for the latest finished month, the backend reads the variable supply price for SE3 from [GodEl's price page](https://godel.se/elavtal-priser/forsta-elpriset/) and the Everviz tables it embeds. The requests carry nothing about you. If the page has changed or cannot be reached, the price is typed by hand.
+
 ## Backups
 
 Every night at 03:00 in `TIMEZONE` the app writes a consistent copy of the database to `DATA_DIR/backups/solarcalc-<yyyy-mm-dd>.db` and keeps the latest 7. A failed backup is logged (`docker compose logs solarcalc`), leaves earlier ones as they are and is tried again the next night. Nothing is written while the app is stopped.

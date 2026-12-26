@@ -5,3 +5,4 @@ export type { DatedAmount, DatedAmountInput } from './dated-amounts';
 export type { Month, MonthInput, MonthResult, MonthUpdate, MonthsResponse } from './months';
 export type { Figures, YearMonth, YearResponse } from './years';
 export type { GainParts, OverviewResponse } from './overview';
+export type { VariableSupplyPriceResponse } from './variable-supply-price';

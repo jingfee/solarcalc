@@ -17,7 +17,7 @@ import { eq } from 'drizzle-orm';
 import type { Month, MonthInput, MonthsResponse, YearlyPrices } from '@solarcalc/shared';
 import { z } from 'zod';
 import { isWinterMonth } from '../calculation/month-result';
-import { CLOCK, type Clock, ongoingMonth } from '../clock';
+import { CLOCK, type Clock, latestFinishedMonth } from '../clock';
 import type { AppConfig } from '../config/config';
 import { APP_CONFIG } from '../config/config.module';
 import type { AppDatabase } from '../db/database';
@@ -69,7 +69,7 @@ export class MonthsController {
   @Get()
   list(): MonthsResponse {
     return {
-      latestFinishedMonth: this.latestFinishedMonth(),
+      latestFinishedMonth: latestFinishedMonth(this.clock, this.config.timezone),
       months: registeredMonths(this.db),
     };
   }
@@ -84,7 +84,7 @@ export class MonthsController {
   @Post()
   add(@Body() body: unknown): Month {
     const added = checkRules(parse(valuesOfAMonth, body));
-    if (added.month > this.latestFinishedMonth()) {
+    if (added.month > latestFinishedMonth(this.clock, this.config.timezone)) {
       throw new BadRequestException('Only a finished month can be registered');
     }
     const prices = this.pricesOf(added.month);
@@ -116,13 +116,5 @@ export class MonthsController {
       .get();
     if (!prices) throw new UnprocessableEntityException('That year has no yearly prices');
     return prices;
-  }
-
-  /** The month before the ongoing one where the owner is, as `YYYY-MM`. */
-  private latestFinishedMonth(): string {
-    const ongoing = ongoingMonth(this.clock, this.config.timezone);
-    // Months count from 0 in Date, so this is the previous one, also in January.
-    const previous = new Date(Date.UTC(yearOf(ongoing), Number(ongoing.slice(5)) - 2));
-    return previous.toISOString().slice(0, 7);
   }
 }
