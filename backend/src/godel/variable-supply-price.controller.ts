@@ -28,7 +28,10 @@ export class VariableSupplyPriceController {
    */
   @Get(':month')
   async read(@Param('month') month: string): Promise<VariableSupplyPriceResponse> {
-    if (month !== latestFinishedMonth(this.clock, this.config.timezone) || this.registered(month)) {
+    if (
+      month !== latestFinishedMonth(this.clock, this.config.timezone) ||
+      this.registeredMonth(month)
+    ) {
       throw new ConflictException('Only for the latest finished month, before it is registered');
     }
 
@@ -40,12 +43,12 @@ export class VariableSupplyPriceController {
       return { price: null, reason: 'failed' };
     }
 
-    const previous = this.registered(previousMonth(month));
+    const previous = this.registeredMonth(previousMonth(month));
     if (previous?.variableSupplyPrice === price) return { price: null, reason: 'notUpdated' };
     return { price, checkIt: !previous };
   }
 
-  private registered(month: string) {
+  private registeredMonth(month: string) {
     return this.db.select().from(months).where(eq(months.month, month)).get();
   }
 }

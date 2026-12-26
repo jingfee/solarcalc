@@ -340,6 +340,52 @@ describe('registering a month', () => {
       expect(text()).not.toContain('GodEl verkar inte');
     });
 
+    it('offers to try again after the owner has typed and emptied the field', async () => {
+      const { html, field, type, fixture } = await open({ godel: notUpdated });
+
+      await type({ variableSupplyPrice: '1' });
+      expect(retry(html)).toBeUndefined();
+      await type({ variableSupplyPrice: '' });
+      retry(html)!.click();
+      http.expectOne(`${GODEL}2026-03`).flush(fetched);
+      await fixture.whenStable();
+
+      expect(field('variableSupplyPrice')!.value).toBe('1,2345');
+    });
+
+    it('is filled in after a price was typed and emptied for another month', async () => {
+      const { type, field, fixture } = await open({ prefill: '2026-02' });
+
+      await type({ variableSupplyPrice: '1' });
+      await type({ variableSupplyPrice: '' });
+      const month = field('monthNumber') as unknown as HTMLSelectElement;
+      month.value = '03';
+      month.dispatchEvent(new Event('change'));
+      http.expectOne(`${GODEL}2026-03`).flush(fetched);
+      await fixture.whenStable();
+
+      expect(field('variableSupplyPrice')!.value).toBe('1,2345');
+    });
+
+    it('takes back the complaint about an empty price when it arrives', async () => {
+      const { asked, alert, fixture } = await open({ godel: 'pending' });
+      // Not `type`, which would wait for the unanswered request.
+      for (const [name, value] of Object.entries(complete)) {
+        if (name === 'variableSupplyPrice') continue;
+        const element = fixture.nativeElement.querySelector(`[name="${name}"]`);
+        element.value = value;
+        element.dispatchEvent(new Event('input'));
+      }
+      (fixture.nativeElement.querySelector('button[type="submit"]') as HTMLElement).click();
+      fixture.detectChanges();
+      expect(alert()).toBe('Fyll i Elhandel marknad.');
+
+      asked[0].flush(fetched);
+      await fixture.whenStable();
+
+      expect(alert()).toBeUndefined();
+    });
+
     it.each(['a failed fetch', 'a failed request'])(
       'leaves the form usable on %s',
       async (kind) => {
