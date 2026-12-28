@@ -15,6 +15,10 @@ import { GAIN_PARTS, gainPartLabel } from '../figures/gain-parts';
 import { FigureCard, type Section } from '../figures/figure-card';
 import { formatPercent, formatPerKwh, formatWhole, formatWholeChange } from '../formatting/decimal';
 import { MONTH_NAMES } from '../months/month';
+import { OfflineDisabled } from '../offline/offline-disabled';
+import { Offline } from '../offline/offline.service';
+import { ReadFailed } from '../offline/read-failed';
+import { read } from '../offline/saved-data';
 import { Page } from '../page/page';
 
 interface Column {
@@ -129,9 +133,9 @@ function sectionsOf(year: YearResponse): Section[] {
 @Component({
   selector: 'app-year-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FigureCard, Page, RouterLink],
+  imports: [FigureCard, OfflineDisabled, Page, ReadFailed, RouterLink],
   template: `
-    <app-page title="År">
+    <app-page title="År" [fetchedAt]="[fetchedAt()]">
       <div class="flex flex-wrap items-center justify-between gap-3">
         @if (value(); as shown) {
           <nav aria-label="Välj år" class="flex items-center gap-2">
@@ -164,16 +168,13 @@ function sectionsOf(year: YearResponse): Section[] {
             }
           </nav>
         }
-        <a class="btn btn-primary ml-auto" routerLink="/manad/ny">Registrera månad</a>
+        <a class="btn btn-primary ml-auto" routerLink="/manad/ny" appOfflineDisabled
+          >Registrera månad</a
+        >
       </div>
 
-      @if (loadFailed()) {
-        <div role="alert" class="callout callout-danger items-center justify-between">
-          Det gick inte att hämta året.
-          <button type="button" class="btn btn-secondary btn-sm" (click)="retry()">
-            Försök igen
-          </button>
-        </div>
+      @if (loadFailed() && !value()) {
+        <app-read-failed (retry)="retry()">Det gick inte att hämta året.</app-read-failed>
       }
 
       @if (value(); as shown) {
@@ -301,6 +302,7 @@ function sectionsOf(year: YearResponse): Section[] {
                             routerLink="/manad/ny"
                             [queryParams]="{ startMonth: month.id }"
                             [attr.aria-label]="'Registrera ' + month.name.toLowerCase()"
+                            appOfflineDisabled
                           >
                             Registrera
                           </a>
@@ -338,6 +340,7 @@ export class YearPage {
   readonly year = input<string>();
 
   private readonly http = inject(HttpClient);
+  private readonly offline = inject(Offline);
 
   protected readonly views = (Object.keys(VIEWS) as View[]).map((name) => ({
     name,
@@ -348,6 +351,9 @@ export class YearPage {
   /** Null while loading and after a failure. */
   protected readonly value = signal<YearResponse | null>(null);
   protected readonly loadFailed = signal(false);
+  protected readonly fetchedAt = signal<Date | undefined>(undefined);
+  /** The address of the year `value` is for. */
+  private shownUrl = '';
   /** Bumped to fetch the same year again. */
   private readonly attempt = signal(0);
   protected readonly months = computed(() => {
@@ -373,11 +379,20 @@ export class YearPage {
   constructor() {
     effect((onCleanup) => {
       this.attempt();
+      this.offline.refreshed();
       const url = `/api/years/${encodeURIComponent(this.year() ?? 'current')}`;
-      this.value.set(null);
+      // The same year fetched again stays on screen meanwhile.
+      if (url !== this.shownUrl) {
+        this.shownUrl = url;
+        this.value.set(null);
+        this.fetchedAt.set(undefined);
+      }
       this.loadFailed.set(false);
-      const request = this.http.get<YearResponse>(url).subscribe({
-        next: (year) => this.value.set(year),
+      const request = read<YearResponse>(this.http, url).subscribe({
+        next: ({ data, fetchedAt }) => {
+          this.value.set(data);
+          this.fetchedAt.set(fetchedAt);
+        },
         error: () => this.loadFailed.set(true),
       });
       // A late answer must not replace the year switched to.

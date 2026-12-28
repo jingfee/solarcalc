@@ -8,9 +8,14 @@ import {
   input,
   signal,
   type OnInit,
+  viewChild,
 } from '@angular/core';
 import type { DatedAmount, DatedAmountInput } from '@solarcalc/shared';
 import { formatDecimalInput, formatKronor, parseDecimal } from '../formatting/decimal';
+import { OfflineDisabled } from '../offline/offline-disabled';
+import { onRefresh, saveFailureMessage } from '../offline/offline.service';
+import { ReadFailed } from '../offline/read-failed';
+import { read } from '../offline/saved-data';
 
 /** What sets one list of dated amounts apart from the other. */
 interface ListKind {
@@ -58,7 +63,7 @@ function readRow(draft: Draft, { investment }: ListKind): DatedAmountInput | str
 @Component({
   selector: 'app-dated-amounts',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, OfflineDisabled, ReadFailed],
   template: `
     <section
       class="card flex flex-col gap-4 p-4 sm:p-6"
@@ -74,7 +79,7 @@ function readRow(draft: Draft, { investment }: ListKind): DatedAmountInput | str
             type="button"
             data-add
             class="btn btn-secondary btn-sm shrink-0"
-            [disabled]="busy()"
+            [appOfflineDisabled]="busy()"
             (click)="startNew()"
           >
             Lägg till
@@ -82,13 +87,8 @@ function readRow(draft: Draft, { investment }: ListKind): DatedAmountInput | str
         }
       </header>
 
-      @if (loadFailed()) {
-        <div role="alert" class="callout callout-danger items-center justify-between">
-          Det gick inte att hämta listan.
-          <button type="button" data-retry class="btn btn-secondary btn-sm" (click)="load()">
-            Försök igen
-          </button>
-        </div>
+      @if (loadFailed() && !rows()) {
+        <app-read-failed (retry)="load()">Det gick inte att hämta listan.</app-read-failed>
       }
 
       @if (open() === 'new') {
@@ -150,7 +150,9 @@ function readRow(draft: Draft, { investment }: ListKind): DatedAmountInput | str
             <button type="button" class="btn btn-ghost" [disabled]="busy()" (click)="close()">
               Avbryt
             </button>
-            <button type="submit" class="btn btn-primary" [disabled]="busy()">Spara</button>
+            <button type="submit" class="btn btn-primary" [appOfflineDisabled]="busy()">
+              Spara
+            </button>
           </div>
         </form>
       </ng-template>
@@ -185,7 +187,7 @@ function readRow(draft: Draft, { investment }: ListKind): DatedAmountInput | str
                         type="button"
                         class="btn btn-danger btn-sm"
                         [attr.data-confirm-delete]="row.id"
-                        [disabled]="busy()"
+                        [appOfflineDisabled]="busy()"
                         (click)="remove(row.id)"
                       >
                         Bekräfta borttagning
@@ -196,7 +198,7 @@ function readRow(draft: Draft, { investment }: ListKind): DatedAmountInput | str
                         class="btn btn-ghost btn-sm"
                         [attr.data-edit]="row.id"
                         [attr.aria-label]="'Ändra ' + row.description"
-                        [disabled]="busy()"
+                        [appOfflineDisabled]="busy()"
                         (click)="startEdit(row)"
                       >
                         Ändra
@@ -206,7 +208,7 @@ function readRow(draft: Draft, { investment }: ListKind): DatedAmountInput | str
                         class="btn btn-danger-soft btn-sm"
                         [attr.data-delete]="row.id"
                         [attr.aria-label]="'Ta bort ' + row.description"
-                        [disabled]="busy()"
+                        [appOfflineDisabled]="busy()"
                         (click)="askToRemove(row.id)"
                       >
                         Ta bort
@@ -215,10 +217,8 @@ function readRow(draft: Draft, { investment }: ListKind): DatedAmountInput | str
                   </div>
                 </div>
               }
-              @if (removeFailed() === row.id) {
-                <p role="alert" class="callout callout-danger">
-                  Det gick inte att ta bort. Försök igen.
-                </p>
+              @if (removeFailed()?.id === row.id) {
+                <p role="alert" class="callout callout-danger">{{ removeFailed()!.message }}</p>
               }
             </li>
           }
@@ -249,10 +249,15 @@ export class DatedAmountsList implements OnInit {
   protected readonly formError = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly confirming = signal<number | null>(null);
-  protected readonly removeFailed = signal<number | null>(null);
+  protected readonly removeFailed = signal<{ id: number; message: string } | null>(null);
+  readonly fetchedAt = signal<Date | undefined>(undefined);
 
   private get url(): string {
     return `/api/${this.kind().name}`;
+  }
+
+  constructor() {
+    onRefresh(() => this.load());
   }
 
   ngOnInit(): void {
@@ -261,8 +266,11 @@ export class DatedAmountsList implements OnInit {
 
   protected load(): void {
     this.loadFailed.set(false);
-    this.http.get<DatedAmount[]>(this.url).subscribe({
-      next: (rows) => this.rows.set(rows),
+    read<DatedAmount[]>(this.http, this.url).subscribe({
+      next: ({ data, fetchedAt }) => {
+        this.rows.set(data);
+        this.fetchedAt.set(fetchedAt);
+      },
       error: () => this.loadFailed.set(true),
     });
   }
@@ -306,9 +314,9 @@ export class DatedAmountsList implements OnInit {
         this.close();
         this.load();
       },
-      error: () => {
+      error: (failure: unknown) => {
         this.busy.set(false);
-        this.formError.set('Det gick inte att spara. Försök igen.');
+        this.formError.set(saveFailureMessage(failure, 'Det gick inte att spara. Försök igen.'));
       },
     });
   }
@@ -322,10 +330,11 @@ export class DatedAmountsList implements OnInit {
         this.confirming.set(null);
         this.load();
       },
-      error: () => {
+      error: (failure: unknown) => {
         this.busy.set(false);
         this.confirming.set(null);
-        this.removeFailed.set(id);
+        const message = saveFailureMessage(failure, 'Det gick inte att ta bort. Försök igen.');
+        this.removeFailed.set({ id, message });
       },
     });
   }
@@ -343,9 +352,11 @@ export class DatedAmountsList implements OnInit {
   selector: 'app-investments',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatedAmountsList],
-  template: `<app-dated-amounts [kind]="kind" />`,
+  template: `<app-dated-amounts #list [kind]="kind" />`,
 })
 export class InvestmentsCard {
+  private readonly list = viewChild.required<DatedAmountsList>('list');
+  readonly fetchedAt = computed(() => this.list().fetchedAt());
   protected readonly kind: ListKind = {
     name: 'investments',
     title: 'Investeringar',
@@ -359,9 +370,11 @@ export class InvestmentsCard {
   selector: 'app-adjustments',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatedAmountsList],
-  template: `<app-dated-amounts [kind]="kind" />`,
+  template: `<app-dated-amounts #list [kind]="kind" />`,
 })
 export class AdjustmentsCard {
+  private readonly list = viewChild.required<DatedAmountsList>('list');
+  readonly fetchedAt = computed(() => this.list().fetchedAt());
   protected readonly kind: ListKind = {
     name: 'adjustments',
     title: 'Övriga poster',

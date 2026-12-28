@@ -8,6 +8,10 @@ import { GAIN_PARTS } from '../figures/gain-parts';
 import { FigureCard, type Section } from '../figures/figure-card';
 import { formatKronor, formatPercent } from '../formatting/decimal';
 import { formatMonth } from '../months/month';
+import { OfflineDisabled } from '../offline/offline-disabled';
+import { onRefresh } from '../offline/offline.service';
+import { ReadFailed } from '../offline/read-failed';
+import { read } from '../offline/saved-data';
 import { Page } from '../page/page';
 
 function paybackOf(overview: OverviewResponse) {
@@ -63,16 +67,19 @@ function sectionsOf({ gain, lastTwelve, years }: OverviewResponse): Section[] {
 @Component({
   selector: 'app-overview-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AccumulatedGainChart, FigureCard, Page, RouterLink, YearlyGainChart],
+  imports: [
+    AccumulatedGainChart,
+    FigureCard,
+    OfflineDisabled,
+    Page,
+    ReadFailed,
+    RouterLink,
+    YearlyGainChart,
+  ],
   template: `
-    <app-page title="Översikt">
-      @if (loadFailed()) {
-        <div role="alert" class="callout callout-danger items-center justify-between">
-          Det gick inte att hämta översikten.
-          <button type="button" class="btn btn-secondary btn-sm" (click)="load()">
-            Försök igen
-          </button>
-        </div>
+    <app-page title="Översikt" [fetchedAt]="[fetchedAt()]">
+      @if (loadFailed() && !value()) {
+        <app-read-failed (retry)="load()">Det gick inte att hämta översikten.</app-read-failed>
       }
 
       @if (value(); as shown) {
@@ -87,7 +94,9 @@ function sectionsOf({ gain, lastTwelve, years }: OverviewResponse): Section[] {
         @if (shown.registeredMonths === 0) {
           <section class="card flex flex-col items-start gap-3 p-4 sm:p-6">
             <p class="text-muted">Registrera en månad för att se vad anläggningen har gett.</p>
-            <a class="btn btn-primary" routerLink="/manad/ny">Registrera månad</a>
+            <a class="btn btn-primary" routerLink="/manad/ny" appOfflineDisabled
+              >Registrera månad</a
+            >
           </section>
         }
 
@@ -142,6 +151,7 @@ export class OverviewPage {
   /** Null while loading and after a failure. */
   protected readonly value = signal<OverviewResponse | null>(null);
   protected readonly loadFailed = signal(false);
+  protected readonly fetchedAt = signal<Date | undefined>(undefined);
   protected readonly payback = computed(() => {
     const overview = this.value();
     return overview ? paybackOf(overview) : null;
@@ -153,12 +163,16 @@ export class OverviewPage {
 
   constructor() {
     this.load();
+    onRefresh(() => this.load());
   }
 
   protected load(): void {
     this.loadFailed.set(false);
-    this.http.get<OverviewResponse>('/api/overview').subscribe({
-      next: (overview) => this.value.set(overview),
+    read<OverviewResponse>(this.http, '/api/overview').subscribe({
+      next: ({ data, fetchedAt }) => {
+        this.value.set(data);
+        this.fetchedAt.set(fetchedAt);
+      },
       error: () => this.loadFailed.set(true),
     });
   }

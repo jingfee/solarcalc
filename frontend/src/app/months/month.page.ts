@@ -12,6 +12,10 @@ import { Router, RouterLink } from '@angular/router';
 import type { Month } from '@solarcalc/shared';
 import { FigureCard, type Row, type Section } from '../figures/figure-card';
 import { formatKronor, formatKwh, formatPercent, formatPerKwh } from '../formatting/decimal';
+import { OfflineDisabled } from '../offline/offline-disabled';
+import { onRefresh, saveFailureMessage } from '../offline/offline.service';
+import { ReadFailed } from '../offline/read-failed';
+import { read } from '../offline/saved-data';
 import { Page } from '../page/page';
 import { formatMonth } from './month';
 
@@ -77,26 +81,21 @@ function sectionsOf(month: Month): Section[] {
 @Component({
   selector: 'app-month-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FigureCard, Page, RouterLink],
+  imports: [FigureCard, OfflineDisabled, Page, ReadFailed, RouterLink],
   template: `
-    <app-page [title]="title()">
+    <app-page [title]="title()" [fetchedAt]="[fetchedAt()]">
       @if (failure() === 'missing') {
         <p class="text-muted">Månaden är inte registrerad.</p>
-      } @else if (failure() === 'load') {
-        <div role="alert" class="callout callout-danger items-center justify-between">
-          Det gick inte att hämta månaden.
-          <button type="button" class="btn btn-secondary btn-sm" (click)="load()">
-            Försök igen
-          </button>
-        </div>
+      } @else if (failure() === 'load' && !value()) {
+        <app-read-failed (retry)="load()">Det gick inte att hämta månaden.</app-read-failed>
       }
 
       @for (section of sections(); track section.title) {
         <app-figure-card [section]="section" />
       }
 
-      @if (removeFailed()) {
-        <p role="alert" class="callout callout-danger">Det gick inte att ta bort. Försök igen.</p>
+      @if (removeFailed(); as message) {
+        <p role="alert" class="callout callout-danger">{{ message }}</p>
       }
       <div class="flex flex-wrap items-center justify-between gap-2">
         <a class="btn btn-ghost" [routerLink]="yearLink()">Till År</a>
@@ -115,7 +114,7 @@ function sectionsOf(month: Month): Section[] {
                 type="button"
                 data-confirm-delete
                 class="btn btn-danger"
-                [disabled]="busy()"
+                [appOfflineDisabled]="busy()"
                 (click)="remove()"
               >
                 Bekräfta borttagning
@@ -125,11 +124,17 @@ function sectionsOf(month: Month): Section[] {
                 type="button"
                 data-delete
                 class="btn btn-danger-soft"
+                appOfflineDisabled
                 (click)="confirming.set(true)"
               >
                 Ta bort
               </button>
-              <a class="btn btn-secondary" [routerLink]="['/manad', month(), 'andra']">Ändra</a>
+              <a
+                class="btn btn-secondary"
+                [routerLink]="['/manad', month(), 'andra']"
+                appOfflineDisabled
+                >Ändra</a
+              >
             }
           </div>
         }
@@ -148,7 +153,8 @@ export class MonthPage implements OnInit {
   protected readonly failure = signal<'missing' | 'load' | null>(null);
   protected readonly confirming = signal(false);
   protected readonly busy = signal(false);
-  protected readonly removeFailed = signal(false);
+  protected readonly removeFailed = signal<string | null>(null);
+  protected readonly fetchedAt = signal<Date | undefined>(undefined);
   protected readonly title = computed(() => formatMonth(this.month()));
   protected readonly yearLink = computed(() => ['/ar', this.month().slice(0, 4)]);
   protected readonly sections = computed(() => {
@@ -160,30 +166,40 @@ export class MonthPage implements OnInit {
     return `/api/months/${encodeURIComponent(this.month())}`;
   }
 
+  constructor() {
+    onRefresh(() => this.load());
+  }
+
   ngOnInit(): void {
     this.load();
   }
 
   protected load(): void {
     this.failure.set(null);
-    this.http.get<Month>(this.url).subscribe({
-      next: (month) => this.value.set(month),
-      error: (failure: unknown) =>
-        this.failure.set(
-          failure instanceof HttpErrorResponse && failure.status === 404 ? 'missing' : 'load',
-        ),
+    read<Month>(this.http, this.url).subscribe({
+      next: ({ data, fetchedAt }) => {
+        this.value.set(data);
+        this.fetchedAt.set(fetchedAt);
+      },
+      error: (failure: unknown) => {
+        const missing = failure instanceof HttpErrorResponse && failure.status === 404;
+        if (missing) this.value.set(null);
+        this.failure.set(missing ? 'missing' : 'load');
+      },
     });
   }
 
   protected remove(): void {
-    this.removeFailed.set(false);
+    this.removeFailed.set(null);
     this.busy.set(true);
     this.http.delete(this.url).subscribe({
       next: () => void this.router.navigate(this.yearLink()),
-      error: () => {
+      error: (failure: unknown) => {
         this.busy.set(false);
         this.confirming.set(false);
-        this.removeFailed.set(true);
+        this.removeFailed.set(
+          saveFailureMessage(failure, 'Det gick inte att ta bort. Försök igen.'),
+        );
       },
     });
   }
