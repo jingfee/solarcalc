@@ -11,7 +11,7 @@ import { PendingLogout } from './pending-logout';
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly offline = inject(Offline);
-  private readonly pending = inject(PendingLogout);
+  private readonly pendingLogout = inject(PendingLogout);
   private readonly isSignedIn = signal(false);
   readonly signedIn = this.isSignedIn.asReadonly();
 
@@ -25,7 +25,7 @@ export class AuthService {
    */
   check(): Observable<boolean> {
     // Signed out offline: the server session may still be live, but the owner chose to leave.
-    if (this.pending.isPending()) return of(false);
+    if (this.pendingLogout.isPending()) return of(false);
     if (this.isSignedIn()) return of(true);
     if (!this.offline.isStarting()) return this.askServer();
     return from(hasSavedData()).pipe(
@@ -38,7 +38,7 @@ export class AuthService {
       tap(() => {
         this.isSignedIn.set(true);
         // A new session: ending "the" session later would end this one.
-        this.pending.clear();
+        this.pendingLogout.clear();
       }),
     );
   }
@@ -85,7 +85,7 @@ export class AuthService {
   }
 
   private logoutOffline(): void {
-    this.pending.remember();
+    this.pendingLogout.remember();
     this.markSignedOut();
   }
 }

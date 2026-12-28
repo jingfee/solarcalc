@@ -1,5 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
+import {
+  DestroyRef,
+  Injectable,
+  type Signal,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
@@ -8,6 +16,10 @@ import { LOGIN_PATH } from '../auth/login-redirect';
 
 /** How long a read may take before the app decides the server cannot be reached. */
 export const OFFLINE_TIMEOUT_MS = 3000;
+
+/** How long reads may take once the server has turned out to be slow rather than gone. */
+const PATIENT_TIMEOUT_MS = 30_000;
+const PATIENCE_MS = 5 * 60_000;
 
 /** How often an offline app asks the server whether it is back. */
 export const RECHECK_INTERVAL_MS = 30_000;
@@ -47,6 +59,13 @@ export class Offline {
   private readonly refreshes = signal(0);
   /** Goes up when everything shown should be fetched again. */
   readonly refreshed = this.refreshes.asReadonly();
+
+  private readonly changes = signal(0);
+  /** Goes up when the owner has changed something on the server. */
+  readonly changed = this.changes.asReadonly();
+
+  private patientUntil = 0;
+  private afterTimeout = false;
 
   private timer: ReturnType<typeof setTimeout> | undefined;
   private checking = false;
@@ -111,6 +130,24 @@ export class Offline {
     this.savedShown = true;
   }
 
+  markChanged(): void {
+    this.changes.update((count) => count + 1);
+  }
+
+  /** How long a read may take now. */
+  readTimeout(): number {
+    return Date.now() < this.patientUntil ? PATIENT_TIMEOUT_MS : OFFLINE_TIMEOUT_MS;
+  }
+
+  /**
+   * A read got no answer in time. If the server does answer the check, reads are given longer for
+   * a while, or fetching again would time out and start over without end.
+   */
+  checkAfterTimeout(): Promise<void> {
+    this.afterTimeout = true;
+    return this.check();
+  }
+
   /** A request could not reach the server. Safe to call again while already offline. */
   markOffline(): void {
     if (this.offline()) return;
@@ -139,6 +176,9 @@ export class Offline {
       clearTimeout(giveUp);
       this.checking = false;
     }
+    const slow = this.afterTimeout;
+    this.afterTimeout = false;
+    if (reachable && slow) this.patientUntil = Date.now() + PATIENCE_MS;
     if (!reachable) {
       this.offline.set(true);
       this.scheduleCheck();
@@ -159,14 +199,22 @@ export class Offline {
   }
 }
 
-/** Calls `reload` every time what is shown should be fetched again. */
-export function onRefresh(reload: () => void): void {
-  const offline = inject(Offline);
-  let seen = untracked(offline.refreshed);
+function onIncrease(count: Signal<number>, then: () => void): void {
+  let seen = untracked(count);
   effect(() => {
-    const current = offline.refreshed();
+    const current = count();
     if (current === seen) return;
     seen = current;
-    untracked(reload);
+    untracked(then);
   });
+}
+
+/** Calls `reload` every time what is shown should be fetched again. */
+export function onRefresh(reload: () => void): void {
+  onIncrease(inject(Offline).refreshed, reload);
+}
+
+/** Calls `then` every time the owner has changed something on the server. */
+export function onChange(then: () => void): void {
+  onIncrease(inject(Offline).changed, then);
 }

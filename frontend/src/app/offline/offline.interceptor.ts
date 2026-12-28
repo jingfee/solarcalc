@@ -5,7 +5,7 @@ import {
   type HttpHandlerFn,
   type HttpInterceptorFn,
   type HttpRequest,
-  type HttpResponse,
+  HttpResponse,
 } from '@angular/common/http';
 import { inject } from '@angular/core';
 import {
@@ -16,14 +16,23 @@ import {
   from,
   of,
   switchMap,
+  tap,
   throwError,
   timeout,
 } from 'rxjs';
-import { OFFLINE_TIMEOUT_MS, Offline, isOfflineFailure } from './offline.service';
+import { Offline, isOfflineFailure } from './offline.service';
 import { savedResponse } from './saved-data';
 
 /** The server asks another site before answering these, which may well take long. */
 const SLOW_READS = '/api/variable-supply-price/';
+
+/** An answer older than this was most likely the service worker's copy. */
+const OLD_ANSWER_MS = 60_000;
+
+function isOld(event: HttpEvent<unknown>): boolean {
+  if (!(event instanceof HttpResponse)) return false;
+  return Date.now() - Date.parse(event.headers.get('Date') ?? '') > OLD_ANSWER_MS;
+}
 
 function noResponse(request: HttpRequest<unknown>): HttpErrorResponse {
   return new HttpErrorResponse({ status: 0, url: request.urlWithParams, statusText: 'Offline' });
@@ -42,6 +51,9 @@ function fromSaved(request: HttpRequest<unknown>): Observable<HttpResponse<unkno
  * Finds out when the app is offline and, once it is, answers reads from saved data at once
  * (ADR 0001).
  *
+ * The service worker answers a read it cannot send with its copy, as a success, so an old answer
+ * makes the app ask whether the server is there.
+ *
  * A read that gets no answer within 3 seconds, no response, or a 502, 503 or 504 makes the app
  * offline and is answered from saved data, if there is any. Changes are never timed out or
  * answered from saved data, but one that cannot reach the server still shows the app is offline.
@@ -57,6 +69,11 @@ export const offlineInterceptor: HttpInterceptorFn = (request, next) => {
 
   if (request.method !== 'GET') {
     return next(request).pipe(
+      tap((event) => {
+        if (event instanceof HttpResponse && !request.url.startsWith('/api/auth/')) {
+          offline.markChanged();
+        }
+      }),
       catchError((error: unknown) => {
         if (isOfflineFailure(error)) offline.markOffline();
         return throwError(() => error);
@@ -90,14 +107,17 @@ function fromServer(
   const answer = next(request).pipe(
     // The backend announces `Sent` at once, which says nothing about the server answering.
     filter((event) => event.type !== HttpEventType.Sent),
+    tap((event) => {
+      if (isOld(event)) void offline.check();
+    }),
   );
-  return (slow ? answer : answer.pipe(timeout({ first: OFFLINE_TIMEOUT_MS }))).pipe(
+  return (slow ? answer : answer.pipe(timeout({ first: offline.readTimeout() }))).pipe(
     catchError((error: unknown) => {
       const timedOut = error instanceof Error && error.name === 'TimeoutError';
       if (!timedOut && !isOfflineFailure(error)) return throwError(() => error);
       offline.markOffline();
       // A slow answer is not proof of being offline: ask at once.
-      if (timedOut) void offline.check();
+      if (timedOut) void offline.checkAfterTimeout();
       return fromSaved(request);
     }),
   );

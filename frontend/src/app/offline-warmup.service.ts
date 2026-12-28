@@ -5,7 +5,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import type { MonthsResponse, YearResponse } from '@solarcalc/shared';
 import { filter } from 'rxjs';
 import { LOGIN_PATH } from './auth/login-redirect';
-import { onRefresh } from './offline/offline.service';
+import { onChange, onRefresh } from './offline/offline.service';
 
 /** How many of the newest registered months have their own page saved. */
 const MONTH_PAGES = 12;
@@ -22,10 +22,13 @@ export class OfflineWarmup {
   private warmedUp = false;
 
   constructor() {
-    // Runs again when the app is back from being offline, if the owner is in.
-    onRefresh(() => {
+    // Runs again when the app is back from being offline, and after a change so that what is
+    // saved is not from before it. Only if the owner is in.
+    const again = () => {
       if (this.warmedUp) this.run();
-    });
+    };
+    onRefresh(again);
+    onChange(again);
   }
 
   /**

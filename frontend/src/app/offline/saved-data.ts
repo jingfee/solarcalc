@@ -2,10 +2,10 @@ import { type HttpClient, HttpHeaders, type HttpRequest, HttpResponse } from '@a
 import { type Observable, map } from 'rxjs';
 
 /** Saved data older than this is not shown (ADR 0001). */
-export const SAVED_DATA_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const SAVED_DATA_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** A read the warm-up always saves, so it is there whenever a session's data is. */
-export const SESSION_MARKER_URL = '/api/overview';
+const SESSION_MARKER_URL = '/api/overview';
 
 /** A read's answer, and when the device fetched it. */
 export interface Fetched<T> {
@@ -72,12 +72,18 @@ export async function hasSavedData(): Promise<boolean> {
   return (await savedCopy(SESSION_MARKER_URL)) !== undefined;
 }
 
-/** The service worker keeps API responses for offline use; they must not outlive the session. */
+/**
+ * The service worker keeps API responses for offline use; they must not outlive the session. The
+ * caches are emptied rather than deleted: the running worker holds on to them, and what it saved
+ * into a deleted one could not be found.
+ */
 export async function clearSavedData(): Promise<void> {
   if (typeof caches === 'undefined') return;
   try {
     for (const name of await caches.keys()) {
-      if (name.includes(':data:')) await caches.delete(name);
+      if (!name.includes(':data:')) continue;
+      const cache = await caches.open(name);
+      for (const request of await cache.keys()) await cache.delete(request);
     }
   } catch {
     // Nothing to clear, or the browser forbids it.

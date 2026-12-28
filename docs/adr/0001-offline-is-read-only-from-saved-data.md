@@ -11,7 +11,7 @@ Offline means the app cannot reach its own server, or the server cannot answer (
 ## What is saved
 
 - Every read the owner has opened, as it was last fetched.
-- On every start and return from offline the app also fetches Översikt, every year, the yearly prices, investments, adjustments, the list of months and the 12 newest months.
+- On every start, return from offline and change made, the app also fetches Översikt, every year, the yearly prices, investments, adjustments, the list of months and the 12 newest months.
 - Saved data older than 30 days is not shown. Logging out deletes it.
 - The app's own files are cached too, and a new deployment reloads the app.
 
@@ -26,6 +26,8 @@ Offline means the app cannot reach its own server, or the server cannot answer (
 ## How the app finds out
 
 - A read that gets no answer within 3 seconds, no response, or a 502, 503 or 504 makes the app offline, and reads are then answered from the service worker's saved data. GodEl's price is not timed, since the server fetches it from elsewhere.
+- The service worker answers a read it cannot send with its copy, as a success. An answer more than a minute old therefore makes the app ask `/api/health`.
+- A read that times out while `/api/health` answers means a slow connection: reads are then given 30 seconds for 5 minutes.
 - While offline the app asks `/api/health` every 30 seconds, and when it returns to the foreground or the browser says it is online. `/api/health` is never saved.
 
 ## Considered options

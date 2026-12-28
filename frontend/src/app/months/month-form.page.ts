@@ -50,7 +50,7 @@ interface Loaded {
   template: `
     <app-page
       [title]="month() ? 'Ändra ' + format(month()!).toLowerCase() : 'Registrera månad'"
-      [fetchedAt]="[fetchedAt()]"
+      [fetchedAt]="fetchedAt()"
     >
       @if (loadFailed() && !loaded()) {
         <app-read-failed (retry)="load()">Det gick inte att hämta uppgifterna.</app-read-failed>
@@ -284,9 +284,9 @@ export class MonthFormPage implements OnInit {
 
   protected readonly loaded = signal<Loaded | null>(null);
   protected readonly loadFailed = signal(false);
-  protected readonly fetchedAt = signal<Date | undefined>(undefined);
+  protected readonly fetchedAt = signal<(Date | undefined)[]>([]);
   /** The owner has typed something, which a fetch must not replace. */
-  private typed = false;
+  private hasEdits = false;
   protected readonly draft = signal<Draft>(EMPTY_DRAFT);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -361,7 +361,12 @@ export class MonthFormPage implements OnInit {
   });
 
   constructor() {
-    onRefresh(() => this.load());
+    onRefresh(() => {
+      // A price that could not be fetched is asked for again.
+      const godel = this.godel();
+      if (godel !== null && godel !== 'loading' && godel.price === null) this.godel.set(null);
+      this.load();
+    });
   }
 
   ngOnInit(): void {
@@ -376,8 +381,8 @@ export class MonthFormPage implements OnInit {
     }).subscribe({
       next: ({ months: { data: months, fetchedAt }, prices }) => {
         this.loaded.set({ ...months, years: prices.data.map(({ year }) => year) });
-        this.fetchedAt.set(fetchedAt);
-        if (!this.typed) this.draft.set(this.firstDraft(months));
+        this.fetchedAt.set([fetchedAt, prices.fetchedAt]);
+        if (!this.hasEdits) this.draft.set(this.firstDraft(months));
         this.fetchPriceOnce();
       },
       error: () => this.loadFailed.set(true),
@@ -389,7 +394,7 @@ export class MonthFormPage implements OnInit {
   }
 
   protected set(field: keyof Draft, value: string): void {
-    this.typed = true;
+    this.hasEdits = true;
     this.draft.update((draft) => ({ ...draft, [field]: value }));
     this.error.set(null);
     if (field === 'variableSupplyPrice') this.typedVariablePrice.set(true);

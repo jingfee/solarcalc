@@ -96,7 +96,7 @@ describe('the app offline', () => {
     (html.querySelector('[data-logout]') as HTMLButtonElement).click();
 
     await settled(() => expect(router.url).toBe('/logga-in'));
-    expect(await caches.keys()).toEqual([]);
+    expect(await caches.match('/api/overview')).toBeUndefined();
     expect(localStorage.getItem('solarcalc:pending-logout')).not.toBeNull();
     http.expectNone('/api/auth/logout');
   });

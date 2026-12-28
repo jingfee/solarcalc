@@ -74,6 +74,48 @@ describe('offline interceptor', () => {
       expect(offline.isOffline()).toBe(true);
     });
 
+    // The service worker answers a read it cannot send with its own copy, as a success.
+    it('asks whether the server is there when an answer is an old one', async () => {
+      reachable = false;
+
+      const answer = get('/api/overview');
+      const old = new Date(Date.now() - 60 * 60 * 1000).toUTCString();
+      http.expectOne('/api/overview').flush({}, { headers: { Date: old } });
+      await answer;
+
+      await vi.waitFor(() => expect(offline.isOffline()).toBe(true));
+    });
+
+    it('waits longer after a slow read while the server does answer', async () => {
+      fakeSavedData({ '/api/overview': { saved: true } });
+      vi.useFakeTimers();
+
+      const first = get('/api/overview');
+      http.expectOne('/api/overview');
+      await vi.advanceTimersByTimeAsync(3000);
+      await first;
+      expect(offline.refreshed()).toBe(1);
+      const second = get('/api/overview');
+      await vi.advanceTimersByTimeAsync(10_000);
+      http.expectOne('/api/overview').flush({ saved: false });
+
+      expect(await second).toEqual({ saved: false });
+      expect(offline.isOffline()).toBe(false);
+    });
+
+    it('says that something changed after a change, but not after logging in', async () => {
+      const login = firstValueFrom(client.post('/api/auth/login', {}));
+      http.expectOne('/api/auth/login').flush(null);
+      await login;
+      expect(offline.changed()).toBe(0);
+
+      const change = firstValueFrom(client.post('/api/months', {}));
+      http.expectOne('/api/months').flush(null);
+      await change;
+
+      expect(offline.changed()).toBe(1);
+    });
+
     it('waits for the GodEl price, which the server fetches from elsewhere', async () => {
       vi.useFakeTimers();
 
