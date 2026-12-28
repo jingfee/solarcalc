@@ -18,7 +18,7 @@ _Avoid_: Generated, yield
 Electricity in kWh fed into the grid during a month, as stated on the grid invoice.
 _Avoid_: Export, surplus
 
-**Self-used** (sv: _Förbrukning egenproduktion_):
+**Self-used** (sv: _Förbrukning egenproduktion_, short _Egenförbrukat_):
 Produced minus sold. Energy lost in the battery counts as self-used, a known simplification.
 _Avoid_: Self-consumption, own consumption
 
@@ -66,7 +66,7 @@ _Avoid_: High season, peak month
 What the setup was worth in kronor over a period: solar gain, time-of-use gain, 15-minute gain and adjustments together. It can be negative.
 _Avoid_: Profit, revenue, savings (as the total)
 
-**Solar gain** (sv: _Solproduktion_):
+**Solar gain** (sv: _Solproduktion_, short _Sol_ among other gains):
 The part of the gain that comes from produced electricity: self-used electricity valued at the flat grid price and the variable supply price, plus what sold electricity earned from the grid, the retailer and the tax reduction.
 _Avoid_: Production (that is kWh)
 
@@ -74,11 +74,11 @@ _Avoid_: Production (that is kWh)
 What the retailer paid the owner for sold electricity in a month, in kronor, as stated on the supply invoice.
 _Avoid_: Sales, feed-in price
 
-**Time-of-use gain** (sv: _Besparning tidstariff_):
+**Time-of-use gain** (sv: _Besparning tidstariff_, short _Tidstariff_ among other gains):
 What bought electricity would have cost at the flat grid price minus what it cost at the time-of-use grid price.
 _Avoid_: Battery savings
 
-**15-minute gain** (sv: _Besparning timpris_):
+**15-minute gain** (sv: _Besparning timpris_, short _Timpris_ among other gains):
 What bought electricity would have cost at the variable supply price minus what it cost at the 15-minute supply price.
 _Avoid_: Hourly savings, battery savings
 

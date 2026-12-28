@@ -76,21 +76,46 @@ describe('a year', () => {
     expect(html.querySelectorAll('[data-month]')).toHaveLength(12);
   });
 
-  it('shows a registered month’s figures and links to it', async () => {
+  it('shows a registered month’s gain in whole kronor, and links to it', async () => {
     const { month, link } = await open();
 
-    const january = month('2026-01');
-    expect(january).toContain('Januari');
-    expect(january).toMatch(/Köpt ?1 000 kWh/);
-    expect(january).toMatch(/Producerat ?300 kWh/);
-    expect(january).toMatch(/Inmatat ?100 kWh/);
-    expect(january).toMatch(/Förbrukning egenproduktion ?200 kWh/);
-    expect(january).toMatch(/Solproduktion ?420,00 kr/);
-    expect(january).toMatch(/Besparning tidstariff ?100,00 kr/);
-    expect(january).toMatch(/Besparning timpris ?−200,00 kr/);
-    expect(january).toMatch(/Intjänat ?320,00 kr/);
-    expect(january).toContain('+45,00 kr mot 2025');
+    expect(month('2026-01')).toContain('Januari');
+    expect(month('2026-01')).toMatch(/420 ?100 ?−200 ?320 ?\+45$/);
     expect(link('/manad/2026-01')).not.toBeNull();
+  });
+
+  it('links every cell of a registered row, and names the year compared with', async () => {
+    const { html } = await open();
+
+    const row = html.querySelector('[data-month="2026-01"]')!;
+    expect(row.querySelectorAll('a[href="/manad/2026-01"]')).toHaveLength(5);
+    expect(row.querySelectorAll('a:not([tabindex="-1"])')).toHaveLength(1);
+    expect(html.querySelector('thead')?.textContent).toContain('mot 2025');
+  });
+
+  it('names no year when no month can be compared', async () => {
+    const { html } = await open(year({ months: [] }));
+
+    expect(html.querySelector('thead')?.textContent).not.toContain('mot');
+  });
+
+  it('shows the energy instead when asked to', async () => {
+    const { fixture, html, month } = await open();
+
+    const button = [...html.querySelectorAll('button')].find((element) =>
+      element.textContent?.includes('Energi'),
+    )!;
+    button.click();
+    await fixture.whenStable();
+
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(month('2026-01')).toMatch(/1 000 ?300 ?100 ?200$/);
+    expect(html.querySelector('thead')?.textContent).toContain('Förbrukning egenproduktion');
+    expect(html.querySelector('[data-totals]')?.textContent).toMatch(/1\s100\s*300\s*100\s*200/);
+
+    // Another instance, as when the route changes from /ar to /ar/:year.
+    const next = await open(year(), '2025');
+    expect(next.html.querySelector('thead')?.textContent).toContain('Producerat');
   });
 
   it('marks unregistered months, and offers to register the finished ones', async () => {
@@ -102,14 +127,15 @@ describe('a year', () => {
     expect(link('/manad/ny?startMonth=2026-03')).toBeNull();
   });
 
-  it('shows the totals, the adjustments apart, and the key figures', async () => {
-    const { text } = await open();
+  it('shows the year’s gain by part, the months’ sum and the key figures', async () => {
+    const { html, text } = await open();
 
-    expect(text()).toMatch(/Summa månader ?620,00 kr/);
-    expect(text()).toMatch(/Övriga poster ?−150,00 kr/);
-    expect(text()).toMatch(/Totalt intjänat ?470,00 kr/);
-    expect(text()).toMatch(/Kostnad utan anläggningen ?1 500,00 kr/);
-    expect(text()).toMatch(/Kostnad med anläggningen ?880,00 kr/);
+    expect(text()).toMatch(/Totalt intjänat 2026 ?470 kr/);
+    expect(text()).toMatch(/Besparning timpris ?−200 kr/);
+    expect(text()).toMatch(/Övriga poster ?−150 kr/);
+    expect(html.querySelector('[data-totals]')?.textContent).toContain('620');
+    expect(text()).toMatch(/Kostnad utan anläggningen ?1 500 kr/);
+    expect(text()).toMatch(/Kostnad med anläggningen ?880 kr/);
     expect(text()).toMatch(/Självförsörjning ?25 %/);
     expect(text()).toMatch(/Egenanvändning ?–/);
     expect(text()).toMatch(/Värde per använd kWh ?1,50 kr\/kWh/);

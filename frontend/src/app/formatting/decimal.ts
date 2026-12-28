@@ -5,6 +5,7 @@ const KRONOR = new Intl.NumberFormat('sv-SE', {
   style: 'currency',
   currency: 'SEK',
 });
+const WHOLE = new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 0 });
 const KWH = new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 3 });
 const PERCENT = new Intl.NumberFormat('sv-SE', { style: 'percent', maximumFractionDigits: 0 });
 const PRICE = new Intl.NumberFormat('sv-SE', {
@@ -49,7 +50,13 @@ export function formatPerKwh(value: number | null): string {
   return value === null ? '–' : `${formatPrice(value)} kr/kWh`;
 }
 
-/** An amount in kronor with a plus or minus sign, for a difference. */
-export function formatKronorChange(value: number): string {
-  return `${value >= 0.005 ? '+' : ''}${formatKronor(value)}`;
+/** A number without decimals, for a table that names the unit in a heading. */
+export function formatWhole(value: number): string {
+  // No minus sign on a number that rounds to zero.
+  return WHOLE.format(Math.abs(value) < 0.5 ? 0 : value);
+}
+
+/** A difference without decimals, with a plus or minus sign. */
+export function formatWholeChange(value: number): string {
+  return `${value >= 0.5 ? '+' : ''}${formatWhole(value)}`;
 }
