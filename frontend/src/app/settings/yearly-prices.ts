@@ -3,6 +3,10 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { NgTemplateOutlet } from '@angular/common';
 import type { YearlyPrices, YearlyPricesUpdate } from '@solarcalc/shared';
 import { formatDecimalInput, formatPrice, parseDecimal } from '../formatting/decimal';
+import { OfflineDisabled } from '../offline/offline-disabled';
+import { onRefresh, saveFailureMessage } from '../offline/offline.service';
+import { ReadFailed } from '../offline/read-failed';
+import { read } from '../offline/saved-data';
 
 const API = '/api/yearly-prices';
 
@@ -38,7 +42,7 @@ function readPrices(draft: Draft): YearlyPricesUpdate | string {
 @Component({
   selector: 'app-yearly-prices',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, OfflineDisabled, ReadFailed],
   template: `
     <section class="card flex flex-col gap-4 p-4 sm:p-6" aria-labelledby="yearly-prices-title">
       <header class="flex items-center justify-between gap-3">
@@ -51,7 +55,7 @@ function readPrices(draft: Draft): YearlyPricesUpdate | string {
             type="button"
             data-add
             class="btn btn-secondary btn-sm"
-            [disabled]="busy()"
+            [appOfflineDisabled]="busy()"
             (click)="startNew()"
           >
             Lägg till år
@@ -59,13 +63,8 @@ function readPrices(draft: Draft): YearlyPricesUpdate | string {
         }
       </header>
 
-      @if (loadFailed()) {
-        <div role="alert" class="callout callout-danger items-center justify-between">
-          Det gick inte att hämta årspriserna.
-          <button type="button" data-retry class="btn btn-secondary btn-sm" (click)="load()">
-            Försök igen
-          </button>
-        </div>
+      @if (loadFailed() && !years()) {
+        <app-read-failed (retry)="load()">Det gick inte att hämta årspriserna.</app-read-failed>
       }
 
       @if (open() === 'new') {
@@ -122,7 +121,7 @@ function readPrices(draft: Draft): YearlyPricesUpdate | string {
           <button type="button" class="btn btn-ghost" [disabled]="busy()" (click)="close()">
             Avbryt
           </button>
-          <button type="submit" class="btn btn-primary" [disabled]="busy()">Spara</button>
+          <button type="submit" class="btn btn-primary" [appOfflineDisabled]="busy()">Spara</button>
         </div>
       </ng-template>
 
@@ -150,7 +149,7 @@ function readPrices(draft: Draft): YearlyPricesUpdate | string {
                         type="button"
                         class="btn btn-danger btn-sm"
                         [attr.data-confirm-delete]="prices.year"
-                        [disabled]="busy()"
+                        [appOfflineDisabled]="busy()"
                         (click)="remove(prices.year)"
                       >
                         Ta bort {{ prices.year }}
@@ -161,7 +160,7 @@ function readPrices(draft: Draft): YearlyPricesUpdate | string {
                         class="btn btn-ghost btn-sm"
                         [attr.data-edit]="prices.year"
                         [attr.aria-label]="'Ändra ' + prices.year"
-                        [disabled]="busy()"
+                        [appOfflineDisabled]="busy()"
                         (click)="startEdit(prices)"
                       >
                         Ändra
@@ -171,7 +170,7 @@ function readPrices(draft: Draft): YearlyPricesUpdate | string {
                         class="btn btn-danger-soft btn-sm"
                         [attr.data-delete]="prices.year"
                         [attr.aria-label]="'Ta bort ' + prices.year"
-                        [disabled]="busy()"
+                        [appOfflineDisabled]="busy()"
                         (click)="askToRemove(prices.year)"
                       >
                         Ta bort
@@ -215,6 +214,7 @@ export class YearlyPricesCard {
   protected readonly format = formatPrice;
   protected readonly years = signal<YearlyPrices[] | null>(null);
   protected readonly loadFailed = signal(false);
+  readonly fetchedAt = signal<Date | undefined>(undefined);
   protected readonly open = signal<OpenForm>(null);
   protected readonly draft = signal<Draft>(this.emptyDraft(''));
   protected readonly formError = signal<string | null>(null);
@@ -224,12 +224,16 @@ export class YearlyPricesCard {
 
   constructor() {
     this.load();
+    onRefresh(() => this.load());
   }
 
   protected load(): void {
     this.loadFailed.set(false);
-    this.http.get<YearlyPrices[]>(API).subscribe({
-      next: (years) => this.years.set(years),
+    read<YearlyPrices[]>(this.http, API).subscribe({
+      next: ({ data, fetchedAt }) => {
+        this.years.set(data);
+        this.fetchedAt.set(fetchedAt);
+      },
       error: () => this.loadFailed.set(true),
     });
   }
@@ -290,7 +294,7 @@ export class YearlyPricesCard {
         this.formError.set(
           failure instanceof HttpErrorResponse && failure.status === 409
             ? `Det finns redan priser för ${year}.`
-            : 'Det gick inte att spara. Försök igen.',
+            : saveFailureMessage(failure, 'Det gick inte att spara. Försök igen.'),
         );
       },
     });
@@ -311,7 +315,7 @@ export class YearlyPricesCard {
         const message =
           failure instanceof HttpErrorResponse && failure.status === 409
             ? 'Året har registrerade månader och kan inte tas bort.'
-            : 'Det gick inte att ta bort. Försök igen.';
+            : saveFailureMessage(failure, 'Det gick inte att ta bort. Försök igen.');
         this.removeFailed.set({ year, message });
       },
     });

@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './auth/auth.service';
 import { LogoutButton } from './auth/logout-button';
+import { Offline } from './offline/offline.service';
 
 interface NavItem {
   readonly path: string;
@@ -72,7 +73,15 @@ const NAV_ITEMS: readonly NavItem[] = [
             </a>
           }
         </nav>
-        <app-logout-button variant="sidebar" class="mt-auto" />
+        <div class="mt-auto">
+          @if (offline.isOffline()) {
+            <p class="mb-2 flex items-center gap-2 px-3 text-xs font-medium text-offline">
+              <span class="size-2 shrink-0 rounded-full bg-offline" aria-hidden="true"></span>
+              Offline
+            </p>
+          }
+          <app-logout-button variant="sidebar" />
+        </div>
       </aside>
 
       <aside
@@ -137,4 +146,5 @@ const NAV_ITEMS: readonly NavItem[] = [
 export class App {
   protected readonly items = NAV_ITEMS;
   protected readonly signedIn = inject(AuthService).signedIn;
+  protected readonly offline = inject(Offline);
 }

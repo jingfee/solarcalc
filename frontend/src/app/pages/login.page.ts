@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { RETURN_PARAM } from '../auth/login-redirect';
+import { isOfflineFailure } from '../offline/offline.service';
 
 /** Only paths inside the app, so a crafted link cannot send the owner elsewhere after login. */
 function safeReturnUrl(value: string | null): string {
@@ -137,6 +138,8 @@ export class LoginPage {
           this.shake();
         } else if (status === 429) {
           this.error.set('För många försök. Vänta en stund och försök igen.');
+        } else if (isOfflineFailure(failure)) {
+          this.error.set('Du är offline. Logga in när du är online igen.');
         } else {
           this.error.set('Det gick inte att logga in just nu. Försök igen.');
         }

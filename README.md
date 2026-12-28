@@ -61,6 +61,8 @@ A login lasts 400 days. After 5 failed logins within 15 minutes, further attempt
 
 Solarcalc is meant for the home network or a VPN, **behind HTTPS**: the session cookie is `Secure`, so logging in does not work over plain HTTP from another machine. Do not expose it to the internet.
 
+The app can be installed from the browser (PWA). Away from the server it shows what it last fetched, up to 30 days old, and allows no changes; see [the ADR](docs/adr/0001-offline-is-read-only-from-saved-data.md). The service worker needs a certificate the browser trusts, and only production builds run it.
+
 CI runs the checks on every pull request. Pushes to `main` run them again and then publish a linux/amd64 image to `ghcr.io/jingfee/solarcalc`, tagged `latest` and the commit SHA.
 
 To run it, copy [`deploy/compose.example.yaml`](deploy/compose.example.yaml) to `compose.yaml` and [`deploy/.env.example`](deploy/.env.example) to `.env` next to it, fill in the values, and run `docker compose up -d`. Then point an HTTPS reverse proxy at port 3000. The database (`solarcalc.db`) and its backups are in the volume mounted at `/data`. The image runs as a non-root user and has a health check on `/api/health`. To build it locally: `docker build -t solarcalc .`

@@ -1,0 +1,43 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "navigationUrls": ["/**", "!/**/*.*", "!/**/*__*", "!/**/*__*/**", "!/api/**"],
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "resources": {
+        "files": [
+          "/index.html",
+          "/manifest.webmanifest",
+          "/icon.svg",
+          "/apple-touch-icon.png",
+          "/icons/*",
+          "/*.css",
+          "/*.js",
+          "/media/*.woff2"
+        ]
+      }
+    }
+  ],
+  "dataGroups": [
+    {
+      "name": "reads",
+      "urls": [
+        "/api/overview",
+        "/api/years/**",
+        "/api/months",
+        "/api/months/**",
+        "/api/yearly-prices",
+        "/api/investments",
+        "/api/adjustments"
+      ],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "timeout": "5s",
+        "maxSize": 500,
+        "maxAge": "30d"
+      }
+    }
+  ]
+}

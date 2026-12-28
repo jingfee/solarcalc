@@ -18,6 +18,10 @@ import type {
 } from '@solarcalc/shared';
 import { forkJoin } from 'rxjs';
 import { formatDecimalInput, parseDecimal } from '../formatting/decimal';
+import { OfflineDisabled } from '../offline/offline-disabled';
+import { onRefresh, saveFailureMessage } from '../offline/offline.service';
+import { ReadFailed } from '../offline/read-failed';
+import { read } from '../offline/saved-data';
 import { Page } from '../page/page';
 import { formatMonth, isWinterMonth, MONTH_NAMES, previousMonth } from './month';
 import {
@@ -42,16 +46,14 @@ interface Loaded {
 @Component({
   selector: 'app-month-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, Page, RouterLink],
+  imports: [NgTemplateOutlet, OfflineDisabled, Page, ReadFailed, RouterLink],
   template: `
-    <app-page [title]="month() ? 'Ändra ' + format(month()!).toLowerCase() : 'Registrera månad'">
-      @if (loadFailed()) {
-        <div role="alert" class="callout callout-danger items-center justify-between">
-          Det gick inte att hämta uppgifterna.
-          <button type="button" class="btn btn-secondary btn-sm" (click)="load()">
-            Försök igen
-          </button>
-        </div>
+    <app-page
+      [title]="month() ? 'Ändra ' + format(month()!).toLowerCase() : 'Registrera månad'"
+      [fetchedAt]="[fetchedAt()]"
+    >
+      @if (loadFailed() && !loaded()) {
+        <app-read-failed (retry)="load()">Det gick inte att hämta uppgifterna.</app-read-failed>
       }
 
       @if (missing()) {
@@ -238,7 +240,9 @@ interface Loaded {
           }
           <div class="flex justify-end gap-2">
             <a class="btn btn-ghost" [routerLink]="cancelLink()"> Avbryt </a>
-            <button type="submit" class="btn btn-primary" [disabled]="busy()">Spara</button>
+            <button type="submit" class="btn btn-primary" [appOfflineDisabled]="busy()">
+              Spara
+            </button>
           </div>
         </form>
       }
@@ -280,6 +284,9 @@ export class MonthFormPage implements OnInit {
 
   protected readonly loaded = signal<Loaded | null>(null);
   protected readonly loadFailed = signal(false);
+  protected readonly fetchedAt = signal<Date | undefined>(undefined);
+  /** The owner has typed something, which a fetch must not replace. */
+  private typed = false;
   protected readonly draft = signal<Draft>(EMPTY_DRAFT);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -353,6 +360,10 @@ export class MonthFormPage implements OnInit {
     return year ? ['/ar', year] : ['/ar'];
   });
 
+  constructor() {
+    onRefresh(() => this.load());
+  }
+
   ngOnInit(): void {
     this.load();
   }
@@ -360,12 +371,13 @@ export class MonthFormPage implements OnInit {
   protected load(): void {
     this.loadFailed.set(false);
     forkJoin({
-      months: this.http.get<MonthsResponse>('/api/months'),
-      prices: this.http.get<YearlyPrices[]>('/api/yearly-prices'),
+      months: read<MonthsResponse>(this.http, '/api/months'),
+      prices: read<YearlyPrices[]>(this.http, '/api/yearly-prices'),
     }).subscribe({
-      next: ({ months, prices }) => {
-        this.loaded.set({ ...months, years: prices.map(({ year }) => year) });
-        this.draft.set(this.firstDraft(months));
+      next: ({ months: { data: months, fetchedAt }, prices }) => {
+        this.loaded.set({ ...months, years: prices.data.map(({ year }) => year) });
+        this.fetchedAt.set(fetchedAt);
+        if (!this.typed) this.draft.set(this.firstDraft(months));
         this.fetchPriceOnce();
       },
       error: () => this.loadFailed.set(true),
@@ -377,6 +389,7 @@ export class MonthFormPage implements OnInit {
   }
 
   protected set(field: keyof Draft, value: string): void {
+    this.typed = true;
     this.draft.update((draft) => ({ ...draft, [field]: value }));
     this.error.set(null);
     if (field === 'variableSupplyPrice') this.typedVariablePrice.set(true);
@@ -432,7 +445,7 @@ export class MonthFormPage implements OnInit {
             ? 'Månaden är redan registrerad.'
             : status === 422
               ? 'Årspriserna för året saknas.'
-              : 'Det gick inte att spara. Försök igen.',
+              : saveFailureMessage(failure, 'Det gick inte att spara. Försök igen.'),
         );
       },
     });

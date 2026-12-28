@@ -9,10 +9,13 @@ import { YearlyPricesCard } from '../settings/yearly-prices';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [AdjustmentsCard, InvestmentsCard, LogoutButton, Page, YearlyPricesCard],
   template: `
-    <app-page title="Inställningar">
-      <app-yearly-prices />
-      <app-investments />
-      <app-adjustments />
+    <app-page
+      title="Inställningar"
+      [fetchedAt]="[prices.fetchedAt(), investments.fetchedAt(), adjustments.fetchedAt()]"
+    >
+      <app-yearly-prices #prices />
+      <app-investments #investments />
+      <app-adjustments #adjustments />
       <!-- Wider screens have it in the sidebar or the rail. -->
       <app-logout-button variant="page" class="sm:hidden" />
     </app-page>
