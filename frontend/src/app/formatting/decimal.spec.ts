@@ -1,4 +1,11 @@
-import { formatDecimalInput, formatKronor, formatPrice, parseDecimal } from './decimal';
+import {
+  formatDecimalInput,
+  formatKronor,
+  formatPrice,
+  formatWhole,
+  formatWholeChange,
+  parseDecimal,
+} from './decimal';
 
 describe('parseDecimal', () => {
   it.each([
@@ -34,4 +41,18 @@ describe('showing kronor', () => {
     // Swedish formatting separates with no-break spaces.
     expect(formatKronor(value).replace(/\s/g, ' ')).toBe(text),
   );
+});
+
+describe('showing whole numbers', () => {
+  it.each([
+    [1234.5, '1 235', '+1 235'],
+    [-500.4, '−500', '−500'],
+    [0.4, '0', '0'],
+    [-0.4, '0', '0'],
+    [0.5, '1', '+1'],
+    [-0.5, '−1', '−1'],
+  ])('shows %f without decimals', (value, whole, change) => {
+    expect(formatWhole(value).replace(/\s/g, ' ')).toBe(whole);
+    expect(formatWholeChange(value).replace(/\s/g, ' ')).toBe(change);
+  });
 });
