@@ -220,7 +220,11 @@ function sectionsOf(year: YearResponse): Section[] {
               <tr>
                 <th scope="col" class="w-[14%] pb-2 text-left font-normal sm:w-[20%]">Månad</th>
                 @for (column of columns(); track column.name) {
-                  <th scope="col" class="pb-2 pl-2 font-normal">
+                  <th
+                    scope="col"
+                    class="pb-2 pl-2 font-normal"
+                    [class.text-ink]="column.name === 'gain' && compared()"
+                  >
                     <span class="inline-flex items-center justify-end gap-1.5">
                       @if (column.colour) {
                         <span
@@ -239,7 +243,9 @@ function sectionsOf(year: YearResponse): Section[] {
                       </span>
                     </span>
                     @if (column.name === 'gain' && compared()) {
-                      <span class="block">mot {{ shown.year - 1 }}</span>
+                      <span class="block text-[11px] whitespace-nowrap opacity-70"
+                        >mot {{ shown.year - 1 }}</span
+                      >
                     }
                   </th>
                 }
@@ -278,8 +284,8 @@ function sectionsOf(year: YearResponse): Section[] {
                         <span [class.font-semibold]="cell.name === 'gain'">{{ cell.value }}</span>
                         @if (cell.name === 'gain' && month.change) {
                           <span
-                            class="block text-xs"
-                            [class]="month.change.better ? 'text-positive' : 'text-muted'"
+                            class="block text-[11px] leading-tight"
+                            [class]="month.change.better ? 'text-positive/70' : 'text-muted/70'"
                             >{{ month.change.value }}</span
                           >
                         }
